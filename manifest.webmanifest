@@ -1,0 +1,17 @@
+{
+ "name": "École d’échecs",
+ "short_name": "Échecs",
+ "description": "Apprends les échecs pas à pas : leçons, stratégies, bots commentés et bilans de partie.",
+ "lang": "fr",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#302e2b",
+ "theme_color": "#1f1e1b",
+ "icons": [
+  {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+  {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+  {"src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+ ]
+}
