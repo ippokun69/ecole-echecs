@@ -78,6 +78,9 @@ button.mini{min-height:34px;font-size:13px;padding:0 10px;background:var(--panel
 .pc.w{color:#fafafa;text-shadow:0 0 .22cqw #2b2926,0 0 .22cqw #2b2926,0 0 .22cqw #2b2926,0 .5cqw .5cqw rgba(0,0,0,.28)}
 .pc.b{color:#3b3835;text-shadow:0 0 .18cqw #1a1917,0 .5cqw .5cqw rgba(0,0,0,.28)}
 .sq.drag .pc{opacity:.25}
+.pc.rot{transform:rotate(180deg)}
+.ghost.rot{transform:translate(-50%,-45%) rotate(180deg)}
+.pl.face{transform:rotate(180deg)}
 .ghost{position:fixed;transform:translate(-50%,-55%);pointer-events:none;z-index:100;line-height:1}
 .ghost.w{text-shadow:0 0 2px #2b2926,0 0 2px #2b2926,0 6px 8px rgba(0,0,0,.4)}
 .star{position:absolute;width:56%;fill:#ffc21a;stroke:#7a5200;stroke-width:.8;z-index:1;filter:drop-shadow(0 .4cqw .4cqw rgba(0,0,0,.3));pointer-events:none}
@@ -319,7 +322,7 @@ input[type=file]{font-size:14px;color:var(--mut);max-width:100%}
       <div class="lbl">Je joue avec</div>
       <div class="seg" id="cseg"><button data-c="w"><span class="pc w">♚&#xFE0E;</span>Blancs</button><button data-c="r">Hasard</button><button data-c="b"><span class="pc b">♚&#xFE0E;</span>Noirs</button></div>
      </div>
-     <div id="duozone" hidden><p class="duotxt">Un seul téléphone pour deux joueurs. L’échiquier se tourne à chaque coup, et le coach commente les coups des deux camps. Idéal pour jouer en famille ou entre amis.</p></div>
+     <div id="duozone" hidden><p class="duotxt">Un seul téléphone posé entre deux joueurs assis face à face. Les pièces noires sont tournées vers le joueur d’en face, et le coach commente les coups des deux camps. Idéal pour jouer en famille ou entre amis.</p></div>
      <div class="lbl">Pendule</div>
      <div class="seg seg4" id="kseg"><button data-k="0">Sans</button><button data-k="5">5 min</button><button data-k="10">10 min</button><button data-k="15">15 min</button></div>
      <div class="go"><button class="pri big" id="start">Jouer</button></div>
@@ -521,7 +524,7 @@ function makeBoard(el,onSq,pk){el.className='board';el.innerHTML='';const sqs=[]
    if(tg.has(i))cl+=tg.get(i)?' cap':' dot';
    if(drag&&drag.g&&drag.from===i)cl+=' drag';
    q.className=cl;
-   const p=s.b[i];let h=p?`<span class="pc ${p===p.toUpperCase()?'w':'b'}">${GL[low(p)]}︎</span>`:'';
+   const p=s.b[i],pcol=p&&(p===p.toUpperCase()?'w':'b');let h=p?`<span class="pc ${pcol}${o.rot===pcol?' rot':''}">${GL[low(p)]}︎</span>`:'';
    if(stars.has(i))h+=STAR;
    if(o.badge&&o.badge.sq===i)h+=`<i class="bd" style="background:${o.badge.col}">${o.badge.txt}</i>`;
    if(d%8===0)h+=`<span class="co cr">${8-r}</span>`;
@@ -865,13 +868,13 @@ function blankG(o){return{level:o.level||1,pc:o.pc||'w',duo:!!o.duo,practice:!!o
 function newGame(o){const pc=o.duo?'w':o.col==='r'?(Math.random()<.5?'w':'b'):(o.col||'w');
  G=blankG({level:o.level,pc,duo:o.duo,practice:o.practice,startFen:o.startFen,clock:o.clock?{w:o.clock*60000,b:o.clock*60000,init:o.clock}:null});
  G.s=E.parse(G.startFen);G.reps={[keyOf(G.startFen)]:1};gpick.reset();const B=LEVELS[G.level-1];
- if(G.duo)feed('sys','Partie à deux',['Passez-vous le téléphone à chaque coup : l’échiquier se tourne tout seul. Je commente les coups des deux joueurs.']);
+ if(G.duo)feed('sys','Partie à deux',['Posez le téléphone entre vous et asseyez-vous face à face : les pièces noires sont tournées vers le joueur d’en face. Je commente les coups des deux joueurs.']);
  else if(G.practice)feed('sys','On rejoue ce moment',[`Tu reprends juste avant ton erreur, contre ${B.n}. Cette fois, cherche le meilleur coup !`]);
  else feed('sys','C’est parti !',[`Tu joues les ${sideName(pc)} contre ${B.n}. Je commente chacun de tes coups, et tu auras un bilan complet à la fin.`,'Avant chaque coup, demande-toi : « qu’est-ce que l’adversaire menace ? »']);
  $('#report').hidden=true;if(location.hash!=='#jouer')location.hash='jouer';snd('end');
  renderGame();startTurn();saveLive()}
 function startTurn(){if(!G||G.over)return;clockSwitch();
- if(G.duo){G.flip=G.s.t==='b';prepAna();renderGame()}
+ if(G.duo){prepAna();renderGame()}
  else if(G.s.t===G.pc)prepAna();else botTurn()}
 /* clock */
 function clockSettle(){const c=G&&G.clock;if(!c||!c.run)return;const n=Date.now();c[c.run]-=n-c.t0;c.t0=n}
@@ -1049,7 +1052,7 @@ function plHTML(col,s){const ci=capInfo(s),opp=col==='w'?'b':'w',caps=ci[opp],ad
  const ck=G&&G.clock?`<span class="clk c${col}${G.clock.run===col&&!G.over?' on':''}${clockLeft(col)<20000?' low':''}" id="clk-${col}">${fmtT(clockLeft(col))}</span>`:'';
  return`${avHTML(col)}<div><div class="nm">${esc(nameOf(col))}${elo?` <span>(${elo})</span>`:''}</div><div class="caps">${caps.map(l=>`<span class="pc ${opp}">${GL[l]}︎</span>`).join('')}${adv>0?`<em>+${adv}</em>`:''}</div></div><span class="plr">${th}${ck}</span>`}
 function renderGame(){const flip=boardFlip(),bot=flip?'b':'w',top=bot==='w'?'b':'w';$('#v-jouer').classList.toggle('setup',!G);
- if(!G){const s=E.parse(E.START);gb.draw({s,flip});$('#plTop').innerHTML=plHTML(top,s);$('#plBot').innerHTML=plHTML(bot,s);drawEval(null);$('#ctlLive').hidden=true;$('#ctlRev').hidden=true;$('#setup').hidden=false;$('#game').hidden=true;return}
+ if(!G){$('#plTop').classList.remove('face');const s=E.parse(E.START);gb.draw({s,flip});$('#plTop').innerHTML=plHTML(top,s);$('#plBot').innerHTML=plHTML(bot,s);drawEval(null);$('#ctlLive').hidden=true;$('#ctlRev').hidden=true;$('#setup').hidden=false;$('#game').hidden=true;return}
  $('#setup').hidden=true;$('#game').hidden=false;
  const rev=G.over,k=rev?G.view:G.hist.length,h=k>0?G.hist[k-1]:null;
  const s=rev?(k===0?E.parse(G.startFen||E.START):E.parse(h.fen)):G.s;
@@ -1057,8 +1060,8 @@ function renderGame(){const flip=boardFlip(),bot=flip?'b':'w',top=bot==='w'?'b':
  if(rev&&h&&h.by==='p'&&BAD.includes(h.cls)&&h.bm)arrows.push([h.bm.f,h.bm.t,'#81b64c']);
  if(h&&h.cls&&(h.by==='p'||rev))badge={sq:h.m.t,col:CL[h.cls][1],txt:CL[h.cls][2]};
  if(!rev&&G.hint){if(G.hint.lvl===1)hl=G.hint.m.f;else arrows.push([G.hint.m.f,G.hint.m.t,'#81b64c'])}
- gb.draw({s,flip,sel:rev?-1:gpick.sel,hl,targets:rev?[]:gpick.targets(s),last:h?[h.m.f,h.m.t]:null,check:chk(s),arrows,badge});
- $('#plTop').innerHTML=plHTML(top,s);$('#plBot').innerHTML=plHTML(bot,s);
+ gb.draw({s,flip,rot:G.duo?top:null,sel:rev?-1:gpick.sel,hl,targets:rev?[]:gpick.targets(s),last:h?[h.m.f,h.m.t]:null,check:chk(s),arrows,badge});
+ $('#plTop').innerHTML=plHTML(top,s);$('#plBot').innerHTML=plHTML(bot,s);$('#plTop').classList.toggle('face',!!G.duo);
  if(rev){const ev=h?hW(h):0;if(ev!=null)drawEval(ev)}else drawEval(G.ev);
  $('#ctlLive').hidden=rev;$('#ctlRev').hidden=!rev;
  $('#gundo').disabled=G.busy||!G.hist.some(x=>x.by==='p');$('#ghint').disabled=G.busy||(!G.duo&&G.s.t!==G.pc);
