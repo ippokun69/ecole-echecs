@@ -135,7 +135,7 @@ button.mini{min-height:34px;font-size:13px;padding:0 10px;background:var(--panel
 .clk.cw{background:#8b8a87;color:#262522}.clk.cb{background:#262522;color:#8b8a87}
 .clk.cw.on{background:#fff}.clk.cb.on{background:#111;color:#fff}.clk.low.on{background:#d9372b;color:#fff}
 .av.wh{background:#f0eee9;color:#2b2926}.av.bk{background:#141312;color:#fff;box-shadow:inset 0 0 0 1px #4a4743}
-.seg.seg2{grid-template-columns:1fr 1fr;padding-top:14px}.seg.seg4{grid-template-columns:repeat(4,1fr)}
+.seg.seg2{grid-template-columns:1fr 1fr;padding-top:14px}.seg.seg4{grid-template-columns:repeat(4,1fr)}.seg.seg4 button{white-space:nowrap;padding:0 4px}
 .duotxt{padding:16px 16px 0;margin:0;color:#e4e2de}
 .kmr{display:flex;gap:6px}.kmr>button:first-child{flex:1}
 .rpb{background:var(--green);box-shadow:0 3px 0 var(--green2);font-size:13.5px;min-height:40px;padding:0 12px;white-space:nowrap}
@@ -179,14 +179,20 @@ input[type=file]{font-size:14px;color:var(--mut);max-width:100%}
 .bn{font-size:20px}
 .say{position:relative;background:#fff;color:#2b2926;border-radius:8px;padding:8px 11px;font-size:14px;margin-top:6px}
 .say::before{content:'';position:absolute;left:-6px;top:12px;border:6px solid transparent;border-left:0;border-right-color:#fff}
-.bots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:0 14px}
+.bots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 6px;padding:0 14px}
+.bot .av{position:relative}
+.bot .av i{position:absolute;font-style:normal;font-size:11px;line-height:1;border-radius:99px;padding:3px 4px;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.bot .av i.won{top:-5px;right:-5px;background:var(--green);color:#fff}
+.bot .av i.rec{top:-5px;left:-5px;background:#ffc21a;color:#3a2a00}
+.bot small.elo{font-size:10.5px;color:#7d7b77;margin-top:-4px}
+.bst{font-size:13px;color:var(--mut);margin-top:2px}.bst b{color:var(--green)}
 .bot{display:flex;flex-direction:column;align-items:center;padding:4px 0;background:none;box-shadow:none;gap:4px;min-height:auto}
 .bot:hover{background:none}
 .bot .av{width:100%;height:auto;aspect-ratio:1;font-size:22px}
 .bot[aria-pressed=true] .av{outline:3px solid var(--green);outline-offset:2px}
 .bot small{font-size:11.5px;color:var(--mut);font-weight:600}
 .bot[disabled] .av{background:#4a4743!important;color:#cfcac2}
-.lockmsg{padding:6px 16px 0;margin:0;font-size:13.5px}
+.lockmsg{padding:8px 16px 0;margin:0;font-size:13.5px}.lockmsg b{color:#ffc21a}
 .lbl{padding:14px 16px 6px;color:var(--mut);font-size:14px;font-weight:700}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:0 16px}
 .seg button{background:var(--soft);display:flex;align-items:center;justify-content:center;gap:6px}

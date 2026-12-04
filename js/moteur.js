@@ -101,12 +101,20 @@ function analyze(f,depth){const s=parse(f);const ms=order(legal(s));nodes=0;
 function best(f,depth){const s=parse(f);const ms=order(legal(s));let a=-MATE*2,bm=null;
  for(const m of ms){const n=make(s,m);const v=-nega(n,depth-1,-MATE*2,-a,1);if(v>a||!bm){a=v;bm=m}}
  return bm?{m:bm,san:san(s,bm,ms),score:a}:null}
-const LV=[null,{d:1,n:260,r:.35},{d:1,n:120,r:.12},{d:2,n:60,r:.04},{d:3,n:25,r:0},{d:3,n:0,r:0},{d:4,n:0,r:0}];
+const LV=[null,{d:1,n:260,r:.35},{d:1,n:120,r:.12},{d:2,n:60,r:.04},{d:3,n:25,r:0},{d:3,n:0,r:0},{d:4,n:0,r:0},
+ {d:1,n:320,r:.6},{d:1,n:150,r:.15,st:'dame'},{d:2,n:90,r:.06,st:'att'},{d:2,n:35,r:.02,st:'pion'},{d:3,n:12,r:0,st:'roi'},{d:4,n:0,r:0,mix:.25}];
+function styleBias(L,e){const p=e.m.p.toLowerCase();let b=0;
+ if(L.st==='att'){if(/[+#]/.test(e.san))b+=60;if(e.m.x)b+=35}
+ if(L.st==='dame'&&p==='q')b+=70;
+ if(L.st==='pion'&&p==='p')b+=45;
+ if(L.st==='roi'&&e.m.fl==='c')b+=80;
+ return b}
 function botMove(f,level){const L=LV[level]||LV[3];const s=parse(f);const ms=legal(s);if(!ms.length)return null;
- if(L.n===0){const r=best(f,L.d);return r}
+ if(L.n===0&&!(L.mix&&Math.random()<L.mix)){const r=best(f,L.d);return r}
+ if(L.n===0){const an=analyze(f,2);let bE=null,bv=-Infinity;for(const e of an){const v=Math.max(-3000,Math.min(3000,e.score))+Math.random()*40;if(v>bv){bv=v;bE=e}}return bE}
  if(Math.random()<L.r){const m=ms[Math.floor(Math.random()*ms.length)];const n=make(s,m);return{m,san:san(s,m,ms),score:-evaluate(n)}}
  const an=analyze(f,L.d);let bestE=null,bv=-Infinity;
- for(const e of an){const v=Math.max(-3000,Math.min(3000,e.score))+Math.random()*L.n;if(v>bv){bv=v;bestE=e}}
+ for(const e of an){const v=Math.max(-3000,Math.min(3000,e.score))+Math.random()*L.n+styleBias(L,e);if(v>bv){bv=v;bestE=e}}
  return bestE}
 function status(f){const s=parse(f);const ms=legal(s);
  if(!ms.length)return inCheck(s)?'mate':'stalemate';

@@ -1,7 +1,12 @@
 // École d’échecs — parties contre les bots et à deux : coach, pendule, bilan
 /* ---------- game ---------- */
-const LEVELS=[{n:'Pépin',elo:250,c:'#6a9e3f'},{n:'Lulu',elo:500,c:'#2f8f9d'},{n:'Bastien',elo:800,c:'#3d6fb6'},{n:'Margot',elo:1100,c:'#8a4fb0'},{n:'Le Prof',elo:1400,c:'#b5473a'},{n:'Hibou',elo:1700,c:'#5a4636'}];
-const QUOTES=['Je viens d’apprendre comment bougent les pièces. Sois gentil !','J’adore prendre les pièces qu’on oublie de protéger.','Je regarde tes menaces… enfin, la plupart du temps.','Une pièce en prise ? Je ne pardonne pas.','Je calcule trois coups à l’avance. Concentre-toi.','Hou hou… Le plus fort du club t’attend.'];
+const LEVELS=[{n:'Pépin',elo:250,c:'#6a9e3f',d:'Débutant'},{n:'Lulu',elo:500,c:'#2f8f9d',d:'Prend ce qu’on lui laisse'},{n:'Bastien',elo:800,c:'#3d6fb6',d:'Voit les menaces simples'},{n:'Margot',elo:1100,c:'#8a4fb0',d:'Solide, punit les erreurs'},{n:'Le Prof',elo:1400,c:'#b5473a',d:'Calcule sans se tromper'},{n:'Hibou',elo:1700,c:'#5a4636',d:'Le plus fort du club'},
+ {n:'Pitchoun',elo:100,c:'#d18a2c',d:'Joue au hasard'},{n:'Rosa',elo:400,c:'#c2457a',d:'Sort sa dame trop tôt'},{n:'Toto',elo:650,c:'#d0582c',d:'Attaque tout ce qui bouge'},{n:'Pierrot',elo:950,c:'#4f8a5b',d:'Adore pousser ses pions'},{n:'Capitaine Roc',elo:1250,c:'#3f6f8f',d:'Roque et défend bien'},{n:'Mamie Gisèle',elo:1550,c:'#7a5c9e',d:'Rusée, ne lâche rien'}];
+const BOTORD=LEVELS.map((b,i)=>i+1).sort((x,y)=>LEVELS[x-1].elo-LEVELS[y-1].elo);
+const recoBot=()=>{let r=BOTORD[0];for(const i of BOTORD)if(LEVELS[i-1].elo<=P.rating+120)r=i;return r};
+const nextBot=i=>{const k=BOTORD.indexOf(i);return k>=0&&k<BOTORD.length-1?BOTORD[k+1]:0};
+const QUOTES=['Je viens d’apprendre comment bougent les pièces. Sois gentil !','J’adore prendre les pièces qu’on oublie de protéger.','Je regarde tes menaces… enfin, la plupart du temps.','Une pièce en prise ? Je ne pardonne pas.','Je calcule trois coups à l’avance. Concentre-toi.','Hou hou… Le plus fort du club t’attend.',
+ 'Ça bouge comment, un cheval ? Je joue un peu n’importe comment !','Ma dame, je la sors tout de suite ! Tu sauras la punir ?','À l’attaque ! Échecs, prises… je fonce, quitte à prendre des risques.','Mes pions avancent, avancent… Fais attention à mes pions passés !','D’abord je mets mon roi à l’abri, ensuite on discute.','Ne te fie pas à mon âge, mon petit. J’ai joué plus de parties que toi !'];
 const CL={best:['Meilleur coup','#96bc4b','★'],exc:['Excellent','#7fae5a','!'],bon:['Bon coup','#97af8b','✓'],force:['Coup forcé','#8c8a88','→'],imp:['Imprécision','#f7c045','?!'],err:['Erreur','#e58f2a','?'],gaf:['Gaffe','#ca3431','??'],mm:['Mat manqué','#ff7769','✕']};
 const CLX={best:'le meilleur coup',exc:'excellent',bon:'un bon coup',force:'forcé',imp:'une imprécision',err:'une erreur',gaf:'une gaffe',mm:'un mat manqué'};
 const ORD=['best','exc','bon','force','imp','err','mm','gaf'],BAD=['imp','err','gaf','mm'];
@@ -12,7 +17,7 @@ const toW=(sc,side)=>side==='w'?sc:-sc;
 const aidsOn=()=>!G||(G.duo?P.set.aidDuo:P.set.aidBot);
 const RED='#e0453a';
 function minAtt(s,sq,by){let best=-1,bv=1e9;for(const j of E.attackersOf(s.b,sq,by)){const v=low(s.b[j])==='k'?5000:E.VAL[low(s.b[j])];if(v<bv){bv=v;best=j}}return best}
-let selLvl=Math.min(P.unlocked,6),selCol='w',selMode='bot',selClock=0,G=null;
+let selLvl=recoBot(),selCol='w',selMode='bot',selClock=0,G=null;
 /* sounds */
 let AC=null;
 document.addEventListener('pointerdown',()=>{try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();else if(AC.state==='suspended')AC.resume()}catch(e){}},{capture:true});
@@ -26,9 +31,9 @@ function renderSetup(){const duo=selMode==='duo',B=LEVELS[selLvl-1];
  $$('#mseg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===selMode));
  $$('#kseg button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.k===selClock));
  $('#botzone').hidden=duo;$('#duozone').hidden=!duo;
- $('#botbig').innerHTML=`<span class="av xl" style="background:${B.c}">${B.n[0]}</span><div><b class="bn">${B.n} <span class="mut">${B.elo}</span></b><div class="say">${QUOTES[selLvl-1]}</div></div>`;
- $('#levels').innerHTML=LEVELS.map((l,i)=>{const lock=i+1>P.unlocked;return`<button class="bot" data-l="${i+1}" aria-pressed="${selLvl===i+1}" aria-label="${l.n}"${lock?' disabled':''}><span class="av" style="background:${l.c}">${lock?LOCK:l.n[0]}</span><small>${l.n}</small></button>`}).join('');
- $('#lockmsg').textContent=P.unlocked<6?`Bats ${LEVELS[P.unlocked-1].n} pour débloquer ${LEVELS[P.unlocked].n}.`:'Tous les bots sont débloqués !';
+ $('#botbig').innerHTML=`<span class="av xl" style="background:${B.c}">${B.n[0]}</span><div><b class="bn">${B.n} <span class="mut">≈${B.elo}</span></b><div class="bst">${B.d}${(P.beaten||{})[selLvl]?' · <b>déjà battu ✓</b>':''}</div><div class="say">${QUOTES[selLvl-1]}</div></div>`;
+ const rb=recoBot();$('#levels').innerHTML=BOTORD.map(i=>{const l=LEVELS[i-1];return`<button class="bot" data-l="${i}" aria-pressed="${selLvl===i}" aria-label="${l.n}, environ ${l.elo}"><span class="av" style="background:${l.c}">${l.n[0]}${(P.beaten||{})[i]?'<i class="won">✓</i>':''}${i===rb?'<i class="rec">★</i>':''}</span><small>${l.n.split(' ').pop()}</small><small class="elo">${l.elo}</small></button>`}).join('');
+ $('#lockmsg').innerHTML=`<b>★</b> Conseillé pour ton classement (≈${P.rating}) : <b>${LEVELS[rb-1].n}</b>. <b>✓</b> = déjà battu.`;
  $$('#cseg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.c===selCol));renderGame()}
 $('#levels').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b&&!b.disabled){selLvl=+b.dataset.l;renderSetup()}});
 $('#cseg').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){selCol=b.dataset.c;renderSetup()}});
@@ -152,11 +157,11 @@ function finishGame(res,how){const g=G;clockStop();g.over=true;g.busy=false;g.th
  let unl='',extra='';
  if(!g.duo&&!g.practice){const B=LEVELS[g.level-1],R=report(g);
   const sc=res==='win'?1:res==='draw'?.5:0,ex=1/(1+Math.pow(10,(B.elo-P.rating)/400));P.rating=Math.max(100,Math.round(P.rating+40*(sc-ex)));
-  if(res==='win'&&g.level>=P.unlocked&&g.level<6){P.unlocked=g.level+1;selLvl=g.level+1;unl=LEVELS[g.level].n}
+  if(res==='win'){P.beaten=P.beaten||{};P.beaten[g.level]=1;const nx=nextBot(g.level);if(nx){g.nextLvl=nx;selLvl=nx;unl=LEVELS[nx-1].n}}
   P.games.unshift({d:g.d,lvl:g.level,pc:g.pc,res,how,acc:R.acc,helps:g.helps,sf:g.startFen,h:g.hist.map(packH)});P.games=P.games.slice(0,15)}
  if(!g.duo){const n=addReviewCards(g);if(n)extra=`${n} erreur${n>1?'s':''} ajoutée${n>1?'s':''} à tes révisions (onglet Entraînement).`}
  g.unl=unl;P.live=null;save();renderHeader();snd('end');vib([60,40,60]);
- feed('sys','Partie terminée',[resultText(g),unl?`Nouveau bot débloqué : ${unl} !`:'Ton bilan est prêt : regarde la précision et les moments clés.',extra].filter(Boolean));
+ feed('sys','Partie terminée',[resultText(g),unl?`Prochain défi : ${unl} !`:'Ton bilan est prêt : regarde la précision et les moments clés.',extra].filter(Boolean));
  if(g.duo)g.botDone=true;showReport(g);renderGame();if(!g.duo)analyzeBot(g)}
 async function analyzeBot(g){for(const h of g.hist){if(h.by!=='b'||h.cls||!h.fenB)continue;
   const a=await call('analyze',h.fenB,2);if(G!==g)return;if(!a||!a.length)continue;
@@ -211,7 +216,7 @@ function showReport(g){const R=report(g),el=$('#report');el.hidden=false;
  $('#graph').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();g.view=Math.max(0,Math.min(g.hist.length,Math.round((e.clientX-r.left)/r.width*g.hist.length)));renderGame()};
  $('#rRev').onclick=()=>{g.view=0;renderGame();$('#gboard').scrollIntoView({behavior:'smooth',block:'center'})};
  if(g.duo)$('#rDuo').onclick=()=>newGame({duo:true,clock:g.clock?g.clock.init:0});
- else{$('#rAgain').onclick=()=>newGame({level:g.level,col:g.pc,clock:g.clock?g.clock.init:0});if(g.unl)$('#rNext').onclick=()=>newGame({level:g.level+1,col:g.pc,clock:g.clock?g.clock.init:0})}
+ else{$('#rAgain').onclick=()=>newGame({level:g.level,col:g.pc,clock:g.clock?g.clock.init:0});if(g.unl)$('#rNext').onclick=()=>newGame({level:g.nextLvl,col:g.pc,clock:g.clock?g.clock.init:0})}
  $('#rNew').onclick=()=>{G=null;showSetup()}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rp]');if(b&&G&&G.over)replayFrom(G,+b.dataset.rp)});
 function renderFeed(){if(!G)return;$('#feed').innerHTML=G.feed.map(f=>`<div class="msg ${f.k}" style="${f.c?'--c:'+f.c:''}"><p><b>${f.cls?ICO(f.cls)+' ':''}${esc(f.title)}</b></p>${(f.lines||[]).map(l=>`<p>${esc(l)}</p>`).join('')}</div>`).join('');const fd=$('#feed');fd.scrollTop=fd.scrollHeight}
