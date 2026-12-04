@@ -20,6 +20,8 @@ js/base.js                 Outils communs : sauvegarde, réglages, échiquier, s
 js/lecons.js               Déroulement des leçons : démonstrations, exercices, missions
 js/jeu.js                  Parties contre les bots et à deux : coach, pendule, bilan
 js/entrainement.js         Erreurs à réviser, tactiques, séance du jour, export / import
+js/import.js              Importer ses parties lichess / chess.com ou un PGN, analysées par le coach
+js/exos.js                Ouvrir un exercice lichess (lien, code, partage) ou l’exercice du jour lichess / chess.com
 js/accueil.js              Accueil, progrès, réglages, présentation, navigation et démarrage
 sw.js                      Fonctionnement hors ligne (à mettre à jour quand on ajoute un fichier)
 manifest.webmanifest       Nom, icône et affichage plein écran de l’appli installée

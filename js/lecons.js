@@ -25,7 +25,7 @@ const lb=makeBoard($('#lboard'),i=>lpick.click(i),lpick);
 function fb(t,c){const f=$('#lfb');f.textContent=t;f.className='fb'+(c?' '+c:'')}
 function openLesson(k,src,skip){src=src||'p';const L=LIST(src)[k];const s=E.parse(L.fen||E.START);
  LS={k,src,L,s,side:L.side||s.t,moves:0,won:false,lock:false,stars:new Set((L.stars||[]).map(E.sqIdx)),last:null,arrows:[],hl:-1,hls:[],i:0,err:0,log:[],castled:false,stage:0,tried:false,failed:false,hinted:false,pawns0:s.b.filter(p=>p==='p').length};
- LS.P={f:L.fen||E.START,ok:L.ok,stars:L.stars,par:L.par};LS.exk=null;stopAuto();
+ LS.P={f:L.fen||E.START,ok:L.ok,stars:L.stars,par:L.par};LS.exk=null;if(L.lastMv)LS.last=L.lastMv;stopAuto();
  if(L.type==='win')LS.ana=call('analyze',L.fen,3);
  lpick.reset();$$('main>section').forEach(x=>x.hidden=x.id!=='lesson');
  $('#lhint').hidden=$('#lreset').hidden=src==='t'&&TMODE==='rush';
@@ -49,6 +49,7 @@ function drawL(){if(!LS)return;const s=LS.s,L=LS.L;
  else if(L.type==='collect')st=`Coups : ${LS.moves} · Pions restants : ${s.b.filter(p=>p&&E.colr(p)!==LS.side).length} · Record : ${LS.P.par} coups`;
  else if(L.type==='play')st=`Coups joués : ${LS.moves}`;
  else if(L.type==='line')st=`Progression : ${LS.i} / ${L.line.length} coups`;
+ else if(L.type==='seq')st=`Coup ${Math.floor(LS.i/2)+1} / ${Math.ceil(L.sol.length/2)}`;
  else if(L.type==='mission')st=missionStat();
  if(LS.exk!=null&&L.exs)st=`Exercice ${LS.exk+1} / ${L.exs.length}`+(st?' · '+st:'');
  $('#lstat').textContent=st;if(LS.src==='t'&&TMODE==='rush'&&RUSH)rushStat();
@@ -65,7 +66,15 @@ async function lineBot(){const L=LS.L,me=LS;LS.lock=true;drawL();await sleep(650
  fb(LS.i>=L.line.length?'':`L’adversaire joue ${fr(sn)} — but : ${bt.toLowerCase()}. À toi !`)}
 function nextLabel(){const last=LS.k>=LIST(LS.src).length-1;if(LS.src==='t'){$('#lnext').hidden=false;$('#lnext').textContent=last?'Terminer ✓':'Suivant →'}else{$('#lnext').hidden=last;$('#lnext').textContent=LS.src==='s'?'Exercice suivant →':'Leçon suivante →'}}
 function lwin(msg){if(inRush()){rushWin();return}const L=LS.L;LS.won=true;if(LS.src==='p'&&L.exs&&LS.exk!=null&&LS.exk<L.exs.length-1){LS.nextEx=true;fb(msg,'ok');$('#lnext').hidden=false;$('#lnext').textContent=`Exercice suivant (${LS.exk+2}/${L.exs.length}) →`;return}if(LS.src==='p'&&L.exs)msg+=' Leçon réussie !';if(L.onResult){if(!LS.tried){LS.tried=true;const ok=!LS.hinted&&!LS.failed;L.onResult(ok);if(!ok)msg+=' (Réussi avec aide : il reviendra bientôt.)'}}else P.done[L.id]=true;save();fb(msg,'ok');nextLabel();renderHeader()}
-function lfail(msg){if(inRush()){rushFail();return}LS.lock=true;LS.failed=true;fb(msg,'bad');vib(80);if(LS.src==='t'){nextLabel();if($('#lnext').textContent.startsWith('Suivant'))$('#lnext').textContent='Passer →'}const L=LS.L;setTimeout(()=>{if(!LS||LS.L!==L||LS.won)return;LS.s=E.parse(LS.P.f);LS.last=null;LS.lock=false;drawL()},1600)}
+function lfail(msg){if(inRush()){rushFail();return}LS.lock=true;LS.failed=true;fb(msg,'bad');vib(80);if(LS.src==='t'){nextLabel();if($('#lnext').textContent.startsWith('Suivant'))$('#lnext').textContent='Passer →'}const L=LS.L;setTimeout(()=>{if(!LS||LS.L!==L||LS.won)return;LS.s=E.parse(LS.P.f);LS.last=L.lastMv||null;LS.lock=false;drawL()},1600)}
+async function seqMove(L,sn,s0){const exp=L.sol[LS.i],end=LS.i>=L.sol.length-1;
+ if(stripS(sn)===stripS(exp)||(end&&E.status(E.fen(LS.s))==='mate')){LS.i++;
+  if(LS.i>=L.sol.length){lwin(`${fr(sn)} ! Exercice réussi.`);return}
+  LS.lock=true;fb(`${fr(sn)} : c’est ça ! Voyons la réponse…`,'ok');await sleep(650);if(!LS||LS.L!==L)return;
+  const ms=E.legal(LS.s),m=ms.find(x=>stripS(E.san(LS.s,x,ms))===stripS(L.sol[LS.i])),rsn=E.san(LS.s,m,ms);LS.s=E.make(LS.s,m);LS.last=[m.f,m.t];sndFor(m,LS.s);LS.i++;LS.lock=false;drawL();
+  if(LS.i>=L.sol.length){lwin('Exercice réussi.');return}fb(`L’adversaire répond ${fr(rsn)}. À toi, continue !`)}
+ else{LS.lock=true;LS.failed=true;fb(`${fr(sn)} n’est pas le bon coup. Regarde d’abord les échecs, les prises et les menaces, puis réessaie.`,'bad');vib(80);if(LS.src==='t')nextLabel();
+  setTimeout(()=>{if(!LS||LS.L!==L||LS.won)return;LS.s=s0;LS.last=LS.i===0?L.lastMv:null;LS.lock=false;drawL()},1300)}}
 async function lessonMove(m){const L=LS.L,s0=LS.s,ms=E.legal(s0),sn=E.san(s0,m,ms);
  LS.s=E.make(s0,m);LS.last=[m.f,m.t];LS.moves++;LS.arrows=[];LS.hl=-1;LS.hls=[];sndFor(m,LS.s);
  if(L.type==='stars'||L.type==='collect'){LS.s.t=LS.side;LS.s.ep=-1;LS.stars.delete(m.t);drawL();
@@ -73,7 +82,8 @@ async function lessonMove(m){const L=LS.L,s0=LS.s,ms=E.legal(s0),sn=E.san(s0,m,m
   if(!left)lwin(LS.moves<=LS.P.par?`Parfait : ${LS.moves} coups, le minimum possible !`:`Réussi en ${LS.moves} coups ! Le record est de ${LS.P.par} : réessaie pour l’égaler si tu veux.`);
   else fb('');return}
  drawL();
- if(L.type==='mate1'){const st=E.status(E.fen(LS.s));
+ if(L.type==='seq')await seqMove(L,sn,s0);
+ else if(L.type==='mate1'){const st=E.status(E.fen(LS.s));
   if(st==='mate')lwin(`${fr(sn)} : échec et mat !`);
   else lfail(st==='stalemate'?'Pat ! Le roi noir n’a plus de coup mais n’est pas en échec : c’est nulle. Réessaie.':E.inCheck(LS.s)?`${fr(sn)} donne échec, mais le roi peut s’échapper.`:`${fr(sn)} n’est pas mat. Cherche un coup qui attaque le roi.`)}
  else if(L.type==='mate2'){const st=E.status(E.fen(LS.s));
@@ -132,6 +142,7 @@ $('#lhint').onclick=async()=>{if(!LS||LS.won)return;LS.hinted=true;const L=LS.L,
  else if(L.type==='choice'){const ms=E.legal(s);m=ms.find(x=>(LS.P.ok||L.ok).includes(E.san(s,x,ms).replace(/[+#]/g,'')))}
  else if(L.type==='play'||L.type==='mission'){fb('Le coach réfléchit…');const r=await call('best',E.fen(s),L.goal2==='develop'?3:4);m=r&&r.m}
  else if(L.type==='line'){const ms=E.legal(s);m=ms.find(x=>E.san(s,x,ms).replace(/[+#]/g,'')===L.line[LS.i])}
+ else if(L.type==='seq'){const ms=E.legal(s);m=ms.find(x=>stripS(E.san(s,x,ms))===stripS(L.sol[LS.i]))}
  if(m&&LS){LS.arrows=[[m.f,m.t,'#0b7a83']];fb('Indice : regarde la flèche.');drawL()}};
 $('#lreset').onclick=()=>{if(!LS)return;if(LS.exk!=null&&LS.L.exs)loadEx(LS.exk);else openLesson(LS.k,LS.src,true)};
 $('#lnext').onclick=()=>{if(!LS)return;if(LS.rushEnd){startRush();return}if(LS.nextEx){loadEx(LS.exk+1);return}if(LS.src==='t'&&LS.k>=TLIST.length-1){if(LS.L.onResult&&!LS.tried){LS.tried=true;LS.L.onResult(false)}endQueue();return}if(LS.src==='t'&&LS.L.onResult&&!LS.tried){LS.tried=true;LS.L.onResult(false)}openLesson(LS.k+1,LS.src)};
