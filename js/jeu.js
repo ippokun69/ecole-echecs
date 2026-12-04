@@ -7,9 +7,9 @@ const recoBot=()=>{let r=BOTORD[0];for(const i of BOTORD)if(LEVELS[i-1].elo<=P.r
 const nextBot=i=>{const k=BOTORD.indexOf(i);return k>=0&&k<BOTORD.length-1?BOTORD[k+1]:0};
 const QUOTES=['Je viens d’apprendre comment bougent les pièces. Sois gentil !','J’adore prendre les pièces qu’on oublie de protéger.','Je regarde tes menaces… enfin, la plupart du temps.','Une pièce en prise ? Je ne pardonne pas.','Je calcule trois coups à l’avance. Concentre-toi.','Hou hou… Le plus fort du club t’attend.',
  'Ça bouge comment, un cheval ? Je joue un peu n’importe comment !','Ma dame, je la sors tout de suite ! Tu sauras la punir ?','À l’attaque ! Échecs, prises… je fonce, quitte à prendre des risques.','Mes pions avancent, avancent… Fais attention à mes pions passés !','D’abord je mets mon roi à l’abri, ensuite on discute.','Ne te fie pas à mon âge, mon petit. J’ai joué plus de parties que toi !'];
-const CL={best:['Meilleur coup','#96bc4b','★'],exc:['Excellent','#7fae5a','!'],bon:['Bon coup','#97af8b','✓'],force:['Coup forcé','#8c8a88','→'],imp:['Imprécision','#f7c045','?!'],err:['Erreur','#e58f2a','?'],gaf:['Gaffe','#ca3431','??'],mm:['Mat manqué','#ff7769','✕']};
-const CLX={best:'le meilleur coup',exc:'excellent',bon:'un bon coup',force:'forcé',imp:'une imprécision',err:'une erreur',gaf:'une gaffe',mm:'un mat manqué'};
-const ORD=['best','exc','bon','force','imp','err','mm','gaf'],BAD=['imp','err','gaf','mm'];
+const CL={book:['Théorie','#a88865','T'],bri:['Brillant','#1baca6','!!'],gen:['Génial','#5c8bb0','!'],best:['Meilleur coup','#96bc4b','★'],exc:['Excellent','#7fae5a','✓'],bon:['Bon coup','#97af8b','○'],force:['Coup forcé','#8c8a88','→'],imp:['Imprécision','#f7c045','?!'],err:['Erreur','#e58f2a','?'],gaf:['Gaffe','#ca3431','??'],mm:['Mat manqué','#ff7769','✕']};
+const CLX={book:'un coup de théorie',bri:'un coup brillant',gen:'un coup génial',best:'le meilleur coup',exc:'excellent',bon:'un bon coup',force:'forcé',imp:'une imprécision',err:'une erreur',gaf:'une gaffe',mm:'un mat manqué'};
+const ORD=['book','bri','gen','best','exc','bon','force','imp','err','mm','gaf'],BAD=['imp','err','gaf','mm'];
 const ICO=c=>`<span class="ci" style="background:${CL[c][1]}">${CL[c][2]}</span>`;
 const LOCK='<svg viewBox="0 0 24 24" width="40%" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>';
 const wp=cp=>{cp=Math.max(-1500,Math.min(1500,cp));return 50+50*(2/(1+Math.exp(-0.00368208*cp))-1)};
@@ -90,13 +90,23 @@ function hangingOf(s,color){const opp=color==='w'?'b':'w',out=[];
   const v=E.VAL[low(p)],minA=Math.min(...at.map(j=>low(s.b[j])==='k'?5000:E.VAL[low(s.b[j])]));
   if(!E.attackersOf(s.b,i,color).length||minA<v)out.push({i,p,v})}
  return out.sort((a,b)=>b.v-a.v)}
+const BOOKL=BOOK.map(([n,l,les])=>({n,mv:l.split(' '),les}));
+const stripS=x=>x.replace(/[+#]/g,'');
+function bookInfo(sans){let inBook=BOOKL.some(b=>sans.length<=b.mv.length&&sans.every((x,i)=>b.mv[i]===x)),name=null,les=null,len=0;
+ for(const b of BOOKL)if(b.mv.length<=sans.length&&b.mv.length>=len&&b.mv.every((x,i)=>sans[i]===x)){name=b.n;les=b.les;len=b.mv.length}
+ return{inBook,name,les}}
+const bookOK=g=>(g.startFen||E.START)===E.START;
+const gameSans=g=>g.hist.map(h=>stripS(h.san));
 function grade(e,b,n){const loss=Math.max(0,wp(b.score)-wp(e.score));let acc=Math.max(0,Math.min(100,103.1668*Math.exp(-0.04354*loss)-3.1669));
  let cls=n===1?'force':(e.score>=b.score||same(b.m,e.m))?'best':loss<2?'exc':loss<5?'bon':loss<10?'imp':loss<20?'err':'gaf';
  const cpl=b.score-e.score;if(cls!=='best'&&cls!=='force'&&Math.abs(b.score)<MATE-200){if(cpl<35){cls='exc';acc=Math.max(acc,92)}else if(cpl<70&&BAD.includes(cls)){cls='bon';acc=Math.max(acc,82)}}
  if(b.score>=MATE-60&&e.score<MATE-60&&cls!=='force'){cls='mm';acc=Math.min(acc,60)}
  return{cls,acc,loss}}
-function judge(s0,m,e,b,ms){const me=s0.t,opp=me==='w'?'b':'w',n=E.make(s0,m),p=low(m.p),mv=s0.f;
- const{cls,acc,loss}=grade(e,b,ms.length);
+function judge(s0,m,e,b,ms,prev){const me=s0.t,opp=me==='w'?'b':'w',n=E.make(s0,m),p=low(m.p),mv=s0.f;
+ let{cls,acc,loss}=grade(e,b,ms.length);
+ if((cls==='best'||cls==='exc')&&ms.length>1&&!E.inCheck(s0)){const pv=E.VAL[p]||0,cv=m.x?E.VAL[low(m.x)]:0;
+  if(p!=='k'&&p!=='p'&&pv>=300&&cv<pv-100&&hangingOf(n,me).some(h=>h.i===m.t)&&e.score>=-30&&e.score>=b.score-25)cls='bri';
+  else if(cls==='best'&&b._gap>=200&&b.score>-300&&b.score<600&&!(prev&&prev.m&&prev.m.t===m.t&&/x/.test(prev.san)))cls='gen'}
  const T=[],tags=[],ar=[];if(m.fl==='c')tags.push('castle');
  if(E.status(E.fen(n))==='mate'){T.push('Échec et mat ! Superbe.');return{cls,acc,loss,T,tags,ar}}
  if(BAD.includes(cls)){
@@ -115,7 +125,8 @@ function judge(s0,m,e,b,ms){const me=s0.t,opp=me==='w'?'b':'w',n=E.make(s0,m),p=
   else if(h0.length&&!hangingOf(n,me).filter(h=>h.v>=300).length)T.push(`Tu as mis ${ton(h0[0].p)} à l’abri.`);
   else if(mv<=10&&(p==='n'||p==='b')&&(m.f>>3)===(me==='w'?7:0))T.push('Bon développement : ta pièce sort vers le centre.');
   else if(mv<=6&&p==='p'&&[27,28,35,36].includes(m.t))T.push('Tu occupes le centre, très bien.');
-  if(cls==='best'&&ms.length>1&&b._gap>=150)T.push('C’était le seul bon coup, bien trouvé !')}
+  if(cls==='best'&&ms.length>1&&b._gap>=150)T.push('C’était le seul bon coup, bien trouvé !')
+  if(cls==='bri')T.unshift('Brillant !! Tu sacrifies ta pièce… et c’est le meilleur coup.');if(cls==='gen')T.unshift('Génial ! C’était le seul coup qui garde l’avantage.')}
  if(mv<=6&&p==='q'&&!m.x){tags.push('queen');T.push('Conseil : sortir la dame si tôt l’expose aux attaques. Développe d’abord cavaliers et fous.')}
  if(p==='k'&&m.fl!=='c'&&mv<=15&&(me==='w'?/[KQ]/:/[kq]/).test(s0.c)){tags.push('king');T.push('Évite de bouger ton roi au début : tu perds le droit de roquer.')}
  return{cls,acc,loss,T,tags,ar}}
@@ -125,7 +136,10 @@ async function playerMove(m){if(!G||G.busy||G.over)return;const g=G;g.busy=true;
  renderGame();
  const a=await g.ana;if(G!==g||g.over)return;
  const e=a.find(x=>same(x.m,m))||a[a.length-1],b=Object.assign({},a[0],{_gap:a.length>1?a[0].score-a[1].score:0});
- const r=judge(s0,m,e,b,ms);if(aidsOn()&&BAD.includes(r.cls))vib(120);
+ const r=judge(s0,m,e,b,ms,g.hist[g.hist.length-1]);
+ if(bookOK(g)){const bi=bookInfo(gameSans(g).concat(stripS(sn)));if(bi.inBook){r.cls='book';r.acc=100;r.tags=r.tags.filter(t=>!['hang','miss','mm'].includes(t));r.T=['Coup connu de la théorie.'].concat(r.T.filter(x=>/^(Roque|Bon développement|Tu occupes|Conseil|Évite)/.test(x)))}
+  if(bi.name&&bi.name!==g.opening){g.opening=bi.name;g.openLes=bi.les;r.T.push(`Ouverture : ${bi.name}.`)}}
+ if(aidsOn()&&BAD.includes(r.cls))vib(120);
  const h={fenB:f0,fen:E.fen(g.s),san:sn,by:'p',side:me,m:{f:m.f,t:m.t,pr:m.pr},cls:r.cls,acc:r.acc,loss:r.loss,best:b.san,bm:{f:b.m.f,t:b.m.t},T:r.T,tags:r.tags,ar:r.ar,wev:toW(e.score,me)};
  g.hist.push(h);g.prevEval=e.score;setEvalW(h.wev);addRep(g);
  G.feed.push(feedOf(h));renderFeed();
@@ -140,7 +154,7 @@ function botCmt(n){const T=[],ar=[],bs=G.pc==='w'?'b':'w';
 async function botTurn(){const g=G;g.busy=true;g.thinking=true;renderGame();const f=E.fen(g.s),t0=Date.now();
  const r=await call('botMove',f,g.level);await sleep(Math.max(0,650-(Date.now()-t0)));if(G!==g||g.over)return;
  const s0=g.s,ms=E.legal(s0),m=ms.find(x=>same(x,r.m))||ms[0],sn=E.san(s0,m,ms);g.s=E.make(s0,m);sndFor(m,g.s);
- const bc=botCmt(g.s),T=bc.T;if(E.inCheck(g.s))vib(40);g.hist.push({fenB:f,fen:E.fen(g.s),san:sn,by:'b',side:s0.t,m:{f:m.f,t:m.t,pr:m.pr},T,ar:bc.ar,wev:null});addRep(g);
+ const bc=botCmt(g.s),T=bc.T;if(bookOK(g)){const bi=bookInfo(gameSans(g).concat(stripS(sn)));if(bi.name&&bi.name!==g.opening){g.opening=bi.name;g.openLes=bi.les;T.push(`Ouverture : ${bi.name}.`)}}if(E.inCheck(g.s))vib(40);g.hist.push({fenB:f,fen:E.fen(g.s),san:sn,by:'b',side:s0.t,m:{f:m.f,t:m.t,pr:m.pr},T,ar:bc.ar,wev:null});addRep(g);
  feed('bot',`${LEVELS[g.level-1].n} joue ${fr(sn)}${m.x?' et prend '+ton(m.x):''}`,T);
  g.thinking=false;g.busy=false;gpick.reset();clockSwitch();saveLive();renderGame();if(endCheck())return;prepAna()}
 function addRep(g){const k=keyOf(E.fen(g.s));g.reps[k]=(g.reps[k]||0)+1}
@@ -158,14 +172,15 @@ function finishGame(res,how){const g=G;clockStop();g.over=true;g.busy=false;g.th
  if(!g.duo&&!g.practice){const B=LEVELS[g.level-1],R=report(g);
   const sc=res==='win'?1:res==='draw'?.5:0,ex=1/(1+Math.pow(10,(B.elo-P.rating)/400));P.rating=Math.max(100,Math.round(P.rating+40*(sc-ex)));
   if(res==='win'){P.beaten=P.beaten||{};P.beaten[g.level]=1;const nx=nextBot(g.level);if(nx){g.nextLvl=nx;selLvl=nx;unl=LEVELS[nx-1].n}}
-  P.games.unshift({d:g.d,lvl:g.level,pc:g.pc,res,how,acc:R.acc,helps:g.helps,sf:g.startFen,h:g.hist.map(packH)});P.games=P.games.slice(0,15)}
+  P.games.unshift({d:g.d,lvl:g.level,pc:g.pc,res,how,acc:R.acc,helps:g.helps,sf:g.startFen,op:g.opening||'',ol:g.openLes||'',h:g.hist.map(packH)});P.games=P.games.slice(0,15)}
  if(!g.duo){const n=addReviewCards(g);if(n)extra=`${n} erreur${n>1?'s':''} ajoutée${n>1?'s':''} à tes révisions (onglet Entraînement).`}
  g.unl=unl;P.live=null;save();renderHeader();snd('end');vib([60,40,60]);
  feed('sys','Partie terminée',[resultText(g),unl?`Prochain défi : ${unl} !`:'Ton bilan est prêt : regarde la précision et les moments clés.',extra].filter(Boolean));
  if(g.duo)g.botDone=true;showReport(g);renderGame();if(!g.duo)analyzeBot(g)}
 async function analyzeBot(g){for(const h of g.hist){if(h.by!=='b'||h.cls||!h.fenB)continue;
   const a=await call('analyze',h.fenB,2);if(G!==g)return;if(!a||!a.length)continue;
-  const side=E.parse(h.fenB).t,e=a.find(x=>same(x.m,h.m))||a[a.length-1],r=grade(e,a[0],a.length);h.cls=r.cls;h.acc=r.acc;h.loss=r.loss;if(h.wev==null)h.wev=toW(e.score,side)}
+  const side=E.parse(h.fenB).t,e=a.find(x=>same(x.m,h.m))||a[a.length-1],r=grade(e,a[0],a.length);h.cls=r.cls;h.acc=r.acc;h.loss=r.loss;
+  const hi=g.hist.indexOf(h);if(bookOK(g)&&bookInfo(g.hist.slice(0,hi+1).map(x=>stripS(x.san))).inBook){h.cls='book';h.acc=100;h.loss=0}if(h.wev==null)h.wev=toW(e.score,side)}
  g.botDone=true;const sg=P.games.find(x=>x.d===g.d);if(sg){sg.h=g.hist.map(packH);save()}
  if(G===g){showReport(g);renderGame()}}
 function resultText(g){const H={mate:'par échec et mat',resign:'par abandon',stalemate:'par pat',repetition:'par répétition',fifty:'règle des 50 coups',material:'matériel insuffisant',time:'au temps'}[g.how]||'';
@@ -204,12 +219,12 @@ function nameOf(col){if(G&&G.duo)return cap(sideName(col));const pc=G?G.pc:(selC
 function replayFrom(g,i){const h=g.hist[i];if(!h||!h.fenB)return;newGame({level:g.level,col:g.pc,startFen:h.fenB,practice:true})}
 function showReport(g){const R=report(g),el=$('#report');el.hidden=false;
  const ca=g.duo?'w':g.pc,cb=ca==='w'?'b':'w',wait=g.botDone?'':'…';
- el.innerHTML=`<div class="rep"><div class="rh"><b>Bilan de la partie</b><span class="mut">${esc(resultText(g))}</span></div>
+ el.innerHTML=`<div class="rep"><div class="rh"><b>Bilan de la partie</b><span class="mut">${esc(resultText(g))}</span>${g.opening?`<span class="opn">Ouverture : <b>${esc(g.opening)}</b>${g.openLes?` · <a href="#strategies" data-les="${g.openLes}">l’apprendre</a>`:''}</span>`:''}</div>
  <div class="graph" id="graph" title="Touche le graphique pour aller à ce moment">${graphSVG(g)}</div>
  <div class="vs"><span></span><div class="h">${avHTML(ca)}${esc(nameOf(ca))}</div><div class="h">${avHTML(cb)}${esc(nameOf(cb))}</div>
  <span class="lb">Précision</span><span class="accb ${ca}">${R.acc}</span><span class="accb ${cb}">${R.bacc==null?'…':R.bacc}</span>
  ${ORD.map(c=>`<span class="lb">${ICO(c)} ${CL[c][0]}</span><span class="n" style="color:${CL[c][1]}">${R.cnt[c]||0}</span><span class="n" style="color:${CL[c][1]}">${g.botDone?(R.bcnt[c]||0):wait}</span>`).join('')}</div>
- ${R.key.length?`<p class="st">Moments clés</p><div class="km">${R.key.map(o=>`<div class="kmr"><button data-k="${o.i+1}">${ICO(o.h.cls)}<span><b>${plyNum(o.i)} ${esc(fr(o.h.san))}</b> — ${CL[o.h.cls][0]}<br><small>Meilleur : ${esc(fr(o.h.best))}</small></span></button>${g.duo?'':`<button class="rpb" data-rp="${o.i}">Rejouer d’ici</button>`}</div>`).join('')}</div>`:'<p class="st">Aucune erreur grave. Bravo !</p>'}
+ ${R.key.length?`<p class="st">Moments clés</p>${g.duo?'':`<button class="pri tmall" data-tmall="1">Trouve mieux sur ${R.key.length>1?'les '+R.key.length+' moments clés':'le moment clé'}</button>`}<div class="km">${R.key.map(o=>`<div class="kmr"><button data-k="${o.i+1}">${ICO(o.h.cls)}<span><b>${plyNum(o.i)} ${esc(fr(o.h.san))}</b> — ${CL[o.h.cls][0]}<br><small>Meilleur : ${esc(fr(o.h.best))}</small></span></button>${g.duo?'':`<div class="kma"><button class="rpb" data-tm="${o.i}">Trouve mieux</button><button class="rpb alt" data-rp="${o.i}">Rejouer d’ici</button></div>`}</div>`).join('')}</div>`:'<p class="st">Aucune erreur grave. Bravo !</p>'}
  <p class="st">Conseils du coach</p><ul class="tips">${R.tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
  <div class="rbtn"><button class="pri big" id="rRev">Revoir la partie</button><div class="row2">${g.duo?'<button id="rDuo">Nouvelle partie à deux</button>':`<button id="rAgain">Rejouer</button>${g.unl?`<button id="rNext">Affronter ${g.unl}</button>`:''}`}<button id="rNew">Menu</button></div></div></div>`;
  el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{g.view=+b.dataset.k;renderGame();$('#gboard').scrollIntoView({behavior:'smooth',block:'center'})});
@@ -219,11 +234,18 @@ function showReport(g){const R=report(g),el=$('#report');el.hidden=false;
  else{$('#rAgain').onclick=()=>newGame({level:g.level,col:g.pc,clock:g.clock?g.clock.init:0});if(g.unl)$('#rNext').onclick=()=>newGame({level:g.nextLvl,col:g.pc,clock:g.clock?g.clock.init:0})}
  $('#rNew').onclick=()=>{G=null;showSetup()}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rp]');if(b&&G&&G.over)replayFrom(G,+b.dataset.rp)});
+function retryLesson(h){const s=E.parse(h.fenB);return{id:'rt',t:'Trouve mieux',type:'win',fen:h.fenB,side:s.t,
+ intro:`Dans ta partie, tu as joué <b>${esc(fr(h.san))}</b> ici : c’était ${CLX[h.cls]}. Prends ton temps : quel était le meilleur coup ?`,
+ goal:`Trouve le meilleur coup. Tu joues les ${sideName(s.t)}.`,yes:`Oui ! ${fr(h.best)} était le meilleur coup.`,no:'Ce n’est pas encore le meilleur coup. Pense : échecs, prises, menaces.',onResult:()=>{}}}
+function startRetry(list){if(!G||!list.length)return;startQueue(list.map(i=>retryLesson(G.hist[i])),'retry')}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-tm],[data-tmall],[data-les]');if(!t)return;
+ if(t.dataset.les){e.preventDefault();const k=SALL.findIndex(x=>x.id===t.dataset.les);if(k>=0)openLesson(k,'s');return}
+ if(!G||!G.over)return;if(t.dataset.tmall)startRetry(report(G).key.map(o=>o.i));else startRetry([+t.dataset.tm])});
 function renderFeed(){if(!G)return;$('#feed').innerHTML=G.feed.map(f=>`<div class="msg ${f.k}" style="${f.c?'--c:'+f.c:''}"><p><b>${f.cls?ICO(f.cls)+' ':''}${esc(f.title)}</b></p>${(f.lines||[]).map(l=>`<p>${esc(l)}</p>`).join('')}</div>`).join('');const fd=$('#feed');fd.scrollTop=fd.scrollHeight}
 function bubble(){const b=$('#bub');if(!G){b.innerHTML='';return}
  const k=G.over?G.view:null;
  if(G.over&&k>0){const h=G.hist[k-1],c=h.cls?CL[h.cls]:null;
-  b.innerHTML=`<p class="bt">${c?ICO(h.cls):''}<b>${plyNum(k-1)} ${esc(fr(h.san))}${c?' est '+CLX[h.cls]:''}</b></p>${(h.by==='p'?h.T||[]:[]).map(l=>`<p>${esc(l)}</p>`).join('')}${h.by==='b'?`<p class="botl">Coup de ${LEVELS[G.level-1].n}.${h.T&&h.T.length?' '+esc(h.T.join(' ')):''}</p>`:''}${h.by==='p'&&BAD.includes(h.cls)?`<p class="botl">La flèche verte montre le meilleur coup.</p>${G.duo||!h.fenB?'':`<p><button class="rpb" data-rp="${k-1}">Rejouer d’ici</button></p>`}`:''}`;return}
+  b.innerHTML=`<p class="bt">${c?ICO(h.cls):''}<b>${plyNum(k-1)} ${esc(fr(h.san))}${c?' est '+CLX[h.cls]:''}</b></p>${(h.by==='p'?h.T||[]:[]).map(l=>`<p>${esc(l)}</p>`).join('')}${h.by==='b'?`<p class="botl">Coup de ${LEVELS[G.level-1].n}.${h.T&&h.T.length?' '+esc(h.T.join(' ')):''}</p>`:''}${h.by==='p'&&BAD.includes(h.cls)?`<p class="botl">La flèche verte montre le meilleur coup.</p>${G.duo||!h.fenB?'':`<p class="bubb"><button class="rpb" data-tm="${k-1}">Trouve mieux</button><button class="rpb alt" data-rp="${k-1}">Rejouer d’ici</button></p>`}`:''}`;return}
  if(G.over){b.innerHTML=`<p class="bt"><b>${esc(G.duo?resultText(G):praise(report(G).acc,G.res))}</b></p><p>${G.duo?'':esc(resultText(G))+' '}Utilise les flèches ou touche un coup pour revoir la partie.</p>`;return}
  if(!aidsOn()){const lh=G.hist[G.hist.length-1];b.innerHTML=lh?`<p class="bt"><b>${plyNum(G.hist.length-1)} ${esc(fr(lh.san))}</b></p><p class="botl">Au tour des <b>${sideName(G.s.t)}</b>.${G.duo?'':G.s.t===G.pc?' À toi de jouer.':' '+LEVELS[G.level-1].n+' réfléchit…'}</p>`:'<p class="bt"><b>La partie commence.</b></p><p class="botl">Aides désactivées : le bilan complet t’attend à la fin.</p>';return}
  let i=G.feed.length-1;while(i>0&&G.feed[i].k==='bot')i--;const it=G.feed[i],bots=G.feed.slice(i+1);

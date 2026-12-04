@@ -29,12 +29,12 @@ function pzResult(i,ok){const p=PZ[i],ex=1/(1+Math.pow(10,(p.r-P.prate)/400));P.
 function pickPuzzles(th,n){const idx=PZ.map((p,i)=>i).filter(i=>!th||PZ[i].th===th);const fresh=idx.filter(i=>P.psolved[i]!==1),pool=fresh.length>=n?fresh:idx;
  const sc=pool.map(i=>[i,Math.abs(PZ[i].r-P.prate)+Math.random()*220]);sc.sort((a,b)=>a[1]-b[1]);return sc.slice(0,n).map(x=>x[0])}
 let TLIST=[],TMODE='';
-const TNAME={daily:'Séance du jour',rev:'Erreurs à réviser',tac:'Tactiques',ouv:'Ouverture de mémoire'};
+const TNAME={daily:'Séance du jour',rev:'Erreurs à réviser',tac:'Tactiques',ouv:'Ouverture de mémoire',retry:'Trouve mieux',rush:'Course aux tactiques'};
 function startQueue(list,mode){if(!list.length)return;TLIST=list;TMODE=mode;openLesson(0,'t')}
 function dailyList(){const l=dueCards().slice(0,3).map(cardLesson);pickPuzzles(null,l.length<2?3:2).forEach(i=>l.push(pzLesson(i)));
  const ops=SCH[0].L,done=ops.filter(o=>P.done[o.id]),pool=done.length?done:ops;l.push(pool[Math.floor(Math.random()*pool.length)]);return l}
 function endQueue(){if(TMODE==='daily'&&P.daily!==today()){P.streak={n:P.streak.last===yesterday()?P.streak.n+1:1,last:today()};P.daily=today();save()}
- LS=null;if(location.hash==='#entrainement')route();else location.hash='entrainement'}
+ LS=null;const h=TMODE==='retry'?'jouer':'entrainement';if(location.hash==='#'+h)route();else location.hash=h}
 function renderTrain(){const due=dueCards().length,act=activeCards().length,mast=P.cards.length-act,did=P.daily===today(),st=streakNow();
  const solved=Object.values(P.psolved).filter(v=>v===1).length;
  $('#v-train').innerHTML=`<div class="ptop"><div><h2>Entraînement</h2><p class="mut" style="margin:0">Un peu chaque jour : c’est la répétition qui fait progresser.</p></div>
@@ -42,6 +42,8 @@ function renderTrain(){const due=dueCards().length,act=activeCards().length,mast
  <div class="tgrid">
   <div class="card tcard hero"><h3>Séance du jour</h3><p class="mut">${due?`${Math.min(3,due)} erreur${Math.min(3,due)>1?'s':''} de tes parties à revoir, des`:'Des'} tactiques à ton niveau et une ouverture à rejouer de mémoire. Environ 10 minutes.</p>
    <button class="pri big" id="tDaily">${did?'Refaire une séance':'Commencer la séance'}</button></div>
+  <div class="card tcard"><h3>Course aux tactiques</h3><p class="mut">Un maximum d’exercices en 3 minutes. Trois erreurs et c’est fini ! Les exercices deviennent de plus en plus difficiles.</p>
+   <div class="tstat"><span><b>${P.rushBest||0}</b>record</span></div><button class="pri" id="tRush">Lancer la course</button></div>
   <div class="card tcard"><h3>Erreurs à réviser</h3><p class="mut">Tes erreurs de parties reviennent ici, de plus en plus espacées (1, 3, 7, 14, 30 jours) jusqu’à ce que tu les maîtrises.</p>
    <div class="tstat"><span><b>${due}</b>à revoir</span><span><b>${act}</b>en cours</span><span><b>${mast}</b>maîtrisées</span></div>
    <button id="tRev"${due?'':' disabled'}>${due?`Réviser maintenant (${due})`:act?'Rien à revoir aujourd’hui':'Joue des parties pour en créer'}</button></div>
@@ -51,9 +53,23 @@ function renderTrain(){const due=dueCards().length,act=activeCards().length,mast
    <div class="thgrid">${SCH[0].L.map((o,i)=>`<button data-op="${i}">${o.t}<small>${P.done[o.id]?'✓ déjà jouée':'pas encore apprise'}</small></button>`).join('')}</div></div>
  </div>`;
  $('#tDaily').onclick=()=>startQueue(dailyList(),'daily');
+ $('#tRush').onclick=startRush;
  $('#tRev').onclick=()=>startQueue(dueCards().slice(0,10).map(cardLesson),'rev');
  $$('#v-train [data-th]').forEach(b=>b.onclick=()=>startQueue(pickPuzzles(b.dataset.th==='mix'?null:b.dataset.th,10).map(pzLesson),'tac'));
  $$('#v-train [data-op]').forEach(b=>b.onclick=()=>startQueue([SCH[0].L[+b.dataset.op]],'ouv'))}
+/* ---------- course aux tactiques ---------- */
+let RUSH=null,rushT=null;
+const inRush=()=>LS&&LS.src==='t'&&TMODE==='rush'&&RUSH&&!RUSH.done;
+function rushList(){const idx=PZ.map((p,i)=>i).filter(i=>PZ[i].th!=='mat2');idx.sort((a,b)=>PZ[a].r-PZ[b].r+(Math.random()-.5)*160);return idx.map(i=>Object.assign(pzLesson(i),{onResult:()=>{}}))}
+function startRush(){RUSH={end:Date.now()+180000,score:0,miss:0,done:false};startQueue(rushList(),'rush');clearInterval(rushT);
+ rushT=setInterval(()=>{if(!RUSH||RUSH.done){clearInterval(rushT);return}if(!LS||LS.src!=='t'||TMODE!=='rush'){clearInterval(rushT);RUSH=null;return}if(RUSH.end-Date.now()<=0)rushEnd('Temps écoulé !');else rushStat()},250)}
+function rushStat(){if(!RUSH)return;const s=Math.ceil(Math.max(0,RUSH.end-Date.now())/1000);
+ $('#lstat').innerHTML=`<span class="rushb${s<=20&&!RUSH.done?' low':''}">${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}</span> Score <b>${RUSH.score}</b> <span class="lives">${'<i class="x">✕</i>'.repeat(RUSH.miss)}${'<i>○</i>'.repeat(Math.max(0,3-RUSH.miss))}</span>`}
+function rushAdvance(){if(!RUSH||RUSH.done||!LS)return;if(LS.k+1>=TLIST.length){rushEnd('Tu as fait tous les exercices !');return}openLesson(LS.k+1,'t')}
+function rushWin(){LS.won=true;LS.lock=true;RUSH.score++;snd('cap');fb('Bien joué !','ok');rushStat();setTimeout(rushAdvance,450)}
+function rushFail(){LS.won=true;LS.lock=true;RUSH.miss++;vib(80);const pi=+String(LS.L.id).slice(3);fb(`Raté ! La solution était ${fr(PZ[pi]?PZ[pi].s:'?')}.`,'bad');rushStat();setTimeout(()=>{if(RUSH&&!RUSH.done)RUSH.miss>=3?rushEnd('Trois erreurs…'):rushAdvance()},1200)}
+function rushEnd(msg){if(!RUSH||RUSH.done)return;RUSH.done=true;clearInterval(rushT);const best=P.rushBest||0,rec=RUSH.score>best;if(rec){P.rushBest=RUSH.score;save()}
+ if(LS){LS.lock=true;LS.won=true;LS.rushEnd=true}fb(`${msg} Score : ${RUSH.score}${rec?' — nouveau record !':` (record : ${best})`}`,'ok');rushStat();$('#lnext').hidden=false;$('#lnext').textContent='Relancer une course';if(rec)snd('end')}
 /* ---------- sauvegarde ---------- */
 const exportCode=()=>btoa(unescape(encodeURIComponent(JSON.stringify(P))));
 function importData(txt){txt=(txt||'').trim();if(!txt)return null;let o=null;

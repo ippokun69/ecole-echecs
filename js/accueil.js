@@ -1,14 +1,53 @@
 // École d’échecs — accueil, progrès, réglages, présentation et navigation (démarrage de l’appli)
 /* ---------- progress ---------- */
+/* ---------- forces et faiblesses ---------- */
+function insights(){const gs=P.games.filter(g=>g.h&&g.h.length);if(!gs.length)return null;
+ const ph={o:[],m:[],e:[]},tags={hang:0,miss:0,mm:0,queen:0,king:0},col={w:[0,0],b:[0,0]},ops={};let moves=0,errs=0;
+ for(const g of gs){const sf=g.sf||E.START;
+  g.h.forEach(h=>{if(h.by!=='p'||!h.cls||h.cls==='force'||h.cls==='book')return;moves++;if(['err','gaf','mm'].includes(h.cls))errs++;
+   const s=E.parse(h.fenB||sf);let npm=0;for(const p of s.b)if(p&&!'pPkK'.includes(p))npm+=E.VAL[low(p)];
+   ph[npm<=1300?'e':s.f<=10?'o':'m'].push(h.acc);(h.tags||[]).forEach(t=>{if(t in tags)tags[t]++})});
+  const sc=g.res==='win'?1:g.res==='draw'?.5:0;if(col[g.pc]){col[g.pc][0]+=sc;col[g.pc][1]++}
+  if(g.op){ops[g.op]=ops[g.op]||[0,0,g.ol||''];ops[g.op][0]+=sc;ops[g.op][1]++}}
+ const avg=l=>l.length?Math.round(l.reduce((a,b)=>a+b,0)/l.length):null;
+ return{n:gs.length,ph:{o:avg(ph.o),m:avg(ph.m),e:avg(ph.e)},cnt:{o:ph.o.length,m:ph.m.length,e:ph.e.length},tags,col,ops,moves,errs}}
+const TAGI={hang:['Pièces laissées en prise','Tu laisses souvent une pièce sans protection.','Leçon « Mettre une pièce à l’abri »','les:def-piece'],
+ miss:['Prises gratuites ratées','Tu ne vois pas toujours les pièces que l’adversaire t’offre.','Tactiques « Pièces en prise »','th:prise'],
+ mm:['Mats manqués','Des mats t’échappent : cherche d’abord les échecs.','Tactiques « Mat en 1 »','th:mat1'],
+ queen:['Dame sortie trop tôt','Ta dame sort avant tes cavaliers et tes fous.','Leçon « Développe tes pièces »','les:develop'],
+ king:['Roi bougé trop tôt','Tu bouges ton roi au lieu de roquer.','Leçon « Roi à l’abri »','les:abri']};
+const PHI={o:['Ouverture','Revois les principes d’ouverture et apprends une ouverture.','Onglet Stratégies','hash:strategies'],
+ m:['Milieu de partie','C’est là que se jouent les tactiques : entraîne-toi tous les jours.','Course aux tactiques','rush:1'],
+ e:['Finale','Les finales s’apprennent : mat avec dame, tour, règle du carré…','Chapitre « Finales »','les:kq']};
+function insightGo(v){const[k,x]=v.split(':');
+ if(k==='hash')location.hash=x;else if(k==='rush')startRush();else if(k==='th')startQueue(pickPuzzles(x,10).map(pzLesson),'tac');
+ else if(k==='les'){const i=ALL.findIndex(l=>l.id===x);if(i>=0)openLesson(i,'p')}}
+function insightsHTML(){const I=insights();
+ if(!I)return'<div class="card ins"><h3>Tes forces et faiblesses</h3><p class="mut">Joue quelques parties contre les bots : le coach analysera ici tes points forts et ce qu’il faut travailler.</p></div>';
+ const phs=['o','m','e'].filter(k=>I.ph[k]!=null&&I.cnt[k]>=3);
+ const weak=phs.length?phs.reduce((a,b)=>I.ph[a]<=I.ph[b]?a:b):null,strong=phs.length>1?phs.reduce((a,b)=>I.ph[a]>=I.ph[b]?a:b):null;
+ const tk=Object.keys(I.tags).filter(t=>I.tags[t]).sort((a,b)=>I.tags[b]-I.tags[a]);
+ const prio=[];if(tk[0])prio.push(TAGI[tk[0]]);if(weak&&I.ph[weak]<80)prio.push(PHI[weak]);
+ const pct=c=>c[1]?Math.round(c[0]/c[1]*100):null;
+ const ops=Object.entries(I.ops).sort((a,b)=>b[1][1]-a[1][1]).slice(0,4);
+ return`<div class="card ins"><h3>Tes forces et faiblesses</h3><p class="mut">D’après tes ${I.n} dernière${I.n>1?'s':''} partie${I.n>1?'s':''} (${I.moves} coups analysés).</p>
+ ${prio.length?`<div class="prio"><b>À travailler en priorité</b>${prio.map(p=>`<div class="pr"><div><b>${p[0]}</b><small>${p[1]}</small></div><button class="pri" data-go="${p[3]}">${p[2]}</button></div>`).join('')}</div>`:'<p class="okline">Rien d’inquiétant pour l’instant : continue comme ça !</p>'}
+ <p class="st">Précision par phase de jeu</p><div class="bars">${['o','m','e'].map(k=>{const v=I.ph[k];return`<div class="bar"><span>${PHI[k][0]}</span><div class="meter"><i style="width:${v||0}%;background:${v==null?'transparent':v>=80?'#96bc4b':v>=60?'#f7c045':'#e58f2a'}"></i></div><b>${v==null?'—':v+' %'}</b></div>`}).join('')}</div>
+ ${strong&&strong!==weak?`<p class="mut" style="margin:6px 0 0">Ton point fort : <b class="ink">${PHI[strong][0].toLowerCase()}</b>.</p>`:''}
+ <p class="st">Erreurs les plus fréquentes</p>${tk.length?`<div class="chips">${tk.map(t=>`<span class="chip" style="--c:#4a4743">${TAGI[t][0]} · ${I.tags[t]}</span>`).join('')}</div>`:'<p class="mut">Aucune erreur typique repérée.</p>'}
+ <p class="st">Résultats par couleur</p><div class="bars">${[['w','Avec les blancs'],['b','Avec les noirs']].map(([c,l])=>{const v=pct(I.col[c]);return`<div class="bar"><span>${l}</span><div class="meter"><i style="width:${v||0}%"></i></div><b>${v==null?'—':v+' %'}</b></div>`}).join('')}</div><p class="mut" style="font-size:13px;margin:4px 0 0">Pourcentage des points marqués (victoire = 1, nulle = ½).</p>
+ ${ops.length?`<p class="st">Tes ouvertures</p><div class="opl">${ops.map(([n,v])=>`<div><span>${esc(n)}</span><span class="mut">${v[1]} partie${v[1]>1?'s':''} · ${pct(v)} %</span>${v[2]?`<a href="#strategies" data-les="${v[2]}">l’apprendre</a>`:''}</div>`).join('')}</div>`:''}</div>`}
 function renderProgress(){const gs=P.games,w=gs.filter(g=>g.res==='win').length,d=gs.filter(g=>g.res==='draw').length,l=gs.length-w-d;
  const last=gs.slice(0,10),avg=last.length?Math.round(last.reduce((x,g)=>x+g.acc,0)/last.length):null,n=ALL.filter(x=>P.done[x.id]).length;
  $('#v-progres').innerHTML=`<h2>Tes progrès</h2>
  <div class="kpis"><div class="card kpi"><b>${P.rating}</b><small>classement estimé</small></div><div class="card kpi"><b>${P.prate}</b><small>classement tactique</small></div><div class="card kpi"><b>${streakNow()}</b><small>jours d’affilée</small></div><div class="card kpi"><b>${gs.length}</b><small>${w} victoire${w>1?'s':''} · ${d} nulle${d>1?'s':''} · ${l} défaite${l>1?'s':''}</small></div><div class="card kpi"><b>${avg==null?'—':avg+' %'}</b><small>précision moyenne (10 dernières)</small></div><div class="card kpi"><b>${n}/${ALL.length}</b><small>leçons réussies</small></div></div>
+ ${insightsHTML()}
  <div class="two"><div><h3>Dernières parties</h3>${gs.length?`<div class="gl">${gs.map((g,i)=>`<div class="card gi"><span class="r" style="color:${g.res==='win'?'#159a6a':g.res==='loss'?'#d1352b':'var(--mut)'}">${g.res==='win'?'Victoire':g.res==='loss'?'Défaite':'Nulle'}</span><span style="flex:1 1 140px">${LEVELS[g.lvl-1].n} · ${g.acc} % de précision<br><small class="mut">${new Date(g.d).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})} · ${Math.ceil(g.h.length/2)} coups</small></span><button data-g="${i}">Revoir</button></div>`).join('')}</div>`:'<p class="mut">Aucune partie pour l’instant. Va dans « Jouer » pour affronter Pépin !</p>'}</div>
  <div><h3>Précision par partie</h3>${last.length?`<div class="bars" style="margin-top:10px">${last.slice().reverse().map(g=>`<div class="bar"><span>${LEVELS[g.lvl-1].n}</span><div class="meter"><i style="width:${g.acc}%;background:${g.acc>=80?'#159a6a':g.acc>=60?'#d39d0c':'#e07018'}"></i></div><b>${g.acc} %</b></div>`).join('')}</div>`:'<p class="mut">Tes précisions apparaîtront ici.</p>'}
  <h3 style="margin-top:22px">Parcours et stratégies</h3><div class="bars" style="margin-top:10px">${CH.map((c,ci)=>{const ls=ALL.filter(x=>x.ci===ci),dn=ls.filter(x=>P.done[x.id]).length;return`<div class="bar"><span>${c.t}</span><div class="meter"><i style="width:${dn/ls.length*100}%"></i></div><b>${dn}/${ls.length}</b></div>`}).join('')}${SCH.map((c,ci)=>{const ls=SALL.filter(x=>x.ci===ci),dn=ls.filter(x=>P.done[x.id]).length;return`<div class="bar"><span>${c.t}</span><div class="meter"><i style="width:${dn/ls.length*100}%"></i></div><b>${dn}/${ls.length}</b></div>`}).join('')}</div>
  <div style="margin-top:22px">${saveBox()}</div><p style="margin-top:18px" class="row"><button id="toSet">Réglages</button><button id="reset">Effacer ma progression</button></p><p class="mut" style="font-size:13.5px">Ta progression est gardée dans ce navigateur, sur cet appareil.</p></div></div>`;
- $$('#v-progres [data-g]').forEach(b=>b.onclick=()=>loadGame(P.games[+b.dataset.g]));bindSave();
+ $$('#v-progres [data-g]').forEach(b=>b.onclick=()=>loadGame(P.games[+b.dataset.g]));
+ $$('#v-progres [data-go]').forEach(b=>b.onclick=()=>insightGo(b.dataset.go));bindSave();
  $('#toSet').onclick=()=>location.hash='reglages';
  $('#reset').onclick=async()=>{if(await confirmBox('Effacer toutes tes leçons, parties et ton classement ?')){P={done:{},rating:400,unlocked:1,games:[],cards:[],prate:600,psolved:{},streak:{n:0,last:''},daily:'',set:P.set,onb:1};G=null;selLvl=1;save();renderHeader();renderProgress()}}}
 function loadGame(sg){G=blankG({level:sg.lvl,pc:sg.pc,hist:sg.h,helps:sg.helps,startFen:sg.sf});Object.assign(G,{over:true,res:sg.res,how:sg.how,view:0,d:sg.d,unl:''});

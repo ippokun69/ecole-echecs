@@ -87,7 +87,7 @@ function qs(s,a,bt,d){nodes++;const st=evaluate(s);if(st>=bt)return bt;if(st>a)a
  const ms=order(pseudo(s).filter(m=>m.x||m.pr==='Q'||m.pr==='q'));
  for(const m of ms){const n=make(s,m);if(kingAttacked(n,s.t))continue;const v=-qs(n,-bt,-a,d+1);if(v>=bt)return bt;if(v>a)a=v}
  return a}
-function nega(s,d,a,bt,ply){if(s.h>=100)return 0;if(d<=0)return qs(s,a,bt,0);nodes++;
+function nega(s,d,a,bt,ply){if(s.h>=100)return 0;if(d<=0){if(kingAttacked(s,s.t)&&!legal(s).length)return -(MATE-ply);return qs(s,a,bt,0)}nodes++;
  const ms=order(pseudo(s));let any=false;
  for(const m of ms){const n=make(s,m);if(kingAttacked(n,s.t))continue;any=true;const v=-nega(n,d-1,-bt,-a,ply+1);if(v>=bt)return bt;if(v>a)a=v}
  if(!any)return kingAttacked(s,s.t)?-(MATE-ply):0;

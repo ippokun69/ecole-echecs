@@ -28,7 +28,8 @@ function openLesson(k,src,skip){src=src||'p';const L=LIST(src)[k];const s=E.pars
  LS.P={f:L.fen||E.START,ok:L.ok,stars:L.stars,par:L.par};LS.exk=null;stopAuto();
  if(L.type==='win')LS.ana=call('analyze',L.fen,3);
  lpick.reset();$$('main>section').forEach(x=>x.hidden=x.id!=='lesson');
- $('#lch').textContent=src==='t'?`${TNAME[TMODE]||'Entraînement'} · ${k+1} / ${TLIST.length}`:src==='s'?`Stratégies · ${SCH[L.ci].t}`:`Chapitre ${L.ci+1} · ${CH[L.ci].t}`;$('#lt').textContent=L.t;$('#lintro').innerHTML=L.intro;$('#lgoal').textContent=L.goal;
+ $('#lhint').hidden=$('#lreset').hidden=src==='t'&&TMODE==='rush';
+ $('#lch').textContent=src==='t'?(TMODE==='rush'?`Course aux tactiques · exercice ${k+1}`:`${TNAME[TMODE]||'Entraînement'} · ${k+1} / ${TLIST.length}`):src==='s'?`Stratégies · ${SCH[L.ci].t}`:`Chapitre ${L.ci+1} · ${CH[L.ci].t}`;$('#lt').textContent=L.t;$('#lintro').innerHTML=L.intro;$('#lgoal').textContent=L.goal;
  $('#lnext').hidden=true;$('#llog').hidden=L.type!=='line';fb(src!=='t'&&P.done[L.id]?'Déjà réussi — tu peux le refaire.':'');
  $('#ldemo').hidden=true;$('#lplay').hidden=false;$('#ldemob').hidden=!((src==='s'||src==='p')&&demoSteps(L));
  window.scrollTo({top:0});
@@ -50,7 +51,7 @@ function drawL(){if(!LS)return;const s=LS.s,L=LS.L;
  else if(L.type==='line')st=`Progression : ${LS.i} / ${L.line.length} coups`;
  else if(L.type==='mission')st=missionStat();
  if(LS.exk!=null&&L.exs)st=`Exercice ${LS.exk+1} / ${L.exs.length}`+(st?' · '+st:'');
- $('#lstat').textContent=st;
+ $('#lstat').textContent=st;if(LS.src==='t'&&TMODE==='rush'&&RUSH)rushStat();
  if(L.type==='line')$('#llog').innerHTML=LS.log.map(x=>`<li class="${x.me?'me':'op'}"><b>${esc(fr(x.san))}</b>${x.but?` <span class="lbut">${esc(x.but)}</span>`:''}<br>${esc(x.why)}</li>`).join('');const lg=$('#llog');lg.scrollTop=lg.scrollHeight}
 function myMinorsOut(s,side){const w=side==='w',b=s.b;return[[w?57:1,w?'N':'n'],[w?62:6,w?'N':'n'],[w?58:2,w?'B':'b'],[w?61:5,w?'B':'b']].filter(([i,p])=>b[i]!==p).length}
 function matDiff(s,side){let d=0;for(const p of s.b){if(!p||low(p)==='k')continue;d+=(E.colr(p)===side?1:-1)*E.VAL[low(p)]}return d}
@@ -63,8 +64,8 @@ async function lineBot(){const L=LS.L,me=LS;LS.lock=true;drawL();await sleep(650
  LS.s=E.make(LS.s,m);LS.last=[m.f,m.t];sndFor(m,LS.s);LS.arrows=tgArrows(m.t,L.tg[LS.i],false);const bt=L.but[LS.i];LS.log.push({san:sn,why:L.why[LS.i],but:bt,me:false});LS.i++;LS.lock=false;drawL();
  fb(LS.i>=L.line.length?'':`L’adversaire joue ${fr(sn)} — but : ${bt.toLowerCase()}. À toi !`)}
 function nextLabel(){const last=LS.k>=LIST(LS.src).length-1;if(LS.src==='t'){$('#lnext').hidden=false;$('#lnext').textContent=last?'Terminer ✓':'Suivant →'}else{$('#lnext').hidden=last;$('#lnext').textContent=LS.src==='s'?'Exercice suivant →':'Leçon suivante →'}}
-function lwin(msg){const L=LS.L;LS.won=true;if(LS.src==='p'&&L.exs&&LS.exk!=null&&LS.exk<L.exs.length-1){LS.nextEx=true;fb(msg,'ok');$('#lnext').hidden=false;$('#lnext').textContent=`Exercice suivant (${LS.exk+2}/${L.exs.length}) →`;return}if(LS.src==='p'&&L.exs)msg+=' Leçon réussie !';if(L.onResult){if(!LS.tried){LS.tried=true;const ok=!LS.hinted&&!LS.failed;L.onResult(ok);if(!ok)msg+=' (Réussi avec aide : il reviendra bientôt.)'}}else P.done[L.id]=true;save();fb(msg,'ok');nextLabel();renderHeader()}
-function lfail(msg){LS.lock=true;LS.failed=true;fb(msg,'bad');vib(80);if(LS.src==='t'){nextLabel();if($('#lnext').textContent.startsWith('Suivant'))$('#lnext').textContent='Passer →'}const L=LS.L;setTimeout(()=>{if(!LS||LS.L!==L||LS.won)return;LS.s=E.parse(LS.P.f);LS.last=null;LS.lock=false;drawL()},1600)}
+function lwin(msg){if(inRush()){rushWin();return}const L=LS.L;LS.won=true;if(LS.src==='p'&&L.exs&&LS.exk!=null&&LS.exk<L.exs.length-1){LS.nextEx=true;fb(msg,'ok');$('#lnext').hidden=false;$('#lnext').textContent=`Exercice suivant (${LS.exk+2}/${L.exs.length}) →`;return}if(LS.src==='p'&&L.exs)msg+=' Leçon réussie !';if(L.onResult){if(!LS.tried){LS.tried=true;const ok=!LS.hinted&&!LS.failed;L.onResult(ok);if(!ok)msg+=' (Réussi avec aide : il reviendra bientôt.)'}}else P.done[L.id]=true;save();fb(msg,'ok');nextLabel();renderHeader()}
+function lfail(msg){if(inRush()){rushFail();return}LS.lock=true;LS.failed=true;fb(msg,'bad');vib(80);if(LS.src==='t'){nextLabel();if($('#lnext').textContent.startsWith('Suivant'))$('#lnext').textContent='Passer →'}const L=LS.L;setTimeout(()=>{if(!LS||LS.L!==L||LS.won)return;LS.s=E.parse(LS.P.f);LS.last=null;LS.lock=false;drawL()},1600)}
 async function lessonMove(m){const L=LS.L,s0=LS.s,ms=E.legal(s0),sn=E.san(s0,m,ms);
  LS.s=E.make(s0,m);LS.last=[m.f,m.t];LS.moves++;LS.arrows=[];LS.hl=-1;LS.hls=[];sndFor(m,LS.s);
  if(L.type==='stars'||L.type==='collect'){LS.s.t=LS.side;LS.s.ep=-1;LS.stars.delete(m.t);drawL();
@@ -133,8 +134,8 @@ $('#lhint').onclick=async()=>{if(!LS||LS.won)return;LS.hinted=true;const L=LS.L,
  else if(L.type==='line'){const ms=E.legal(s);m=ms.find(x=>E.san(s,x,ms).replace(/[+#]/g,'')===L.line[LS.i])}
  if(m&&LS){LS.arrows=[[m.f,m.t,'#0b7a83']];fb('Indice : regarde la flèche.');drawL()}};
 $('#lreset').onclick=()=>{if(!LS)return;if(LS.exk!=null&&LS.L.exs)loadEx(LS.exk);else openLesson(LS.k,LS.src,true)};
-$('#lnext').onclick=()=>{if(!LS)return;if(LS.nextEx){loadEx(LS.exk+1);return}if(LS.src==='t'&&LS.k>=TLIST.length-1){if(LS.L.onResult&&!LS.tried){LS.tried=true;LS.L.onResult(false)}endQueue();return}if(LS.src==='t'&&LS.L.onResult&&!LS.tried){LS.tried=true;LS.L.onResult(false)}openLesson(LS.k+1,LS.src)};
-$('#lback').onclick=()=>{stopAuto();const t=LS&&LS.src==='t';LS=null;if(t&&location.hash!=='#entrainement')location.hash='entrainement';else route()};
+$('#lnext').onclick=()=>{if(!LS)return;if(LS.rushEnd){startRush();return}if(LS.nextEx){loadEx(LS.exk+1);return}if(LS.src==='t'&&LS.k>=TLIST.length-1){if(LS.L.onResult&&!LS.tried){LS.tried=true;LS.L.onResult(false)}endQueue();return}if(LS.src==='t'&&LS.L.onResult&&!LS.tried){LS.tried=true;LS.L.onResult(false)}openLesson(LS.k+1,LS.src)};
+$('#lback').onclick=()=>{stopAuto();const t=LS&&LS.src==='t',h=TMODE==='retry'?'jouer':'entrainement';if(RUSH&&!RUSH.done){RUSH.done=true;clearInterval(rushT)}LS=null;if(t&&location.hash!=='#'+h)location.hash=h;else route()};
 const DEV='e4 e5 Nf3 Nc6 Bc4 Bc5 Nc3 Nf6 d3 d6 Be3 Bb6 O-O'.split(' '),DEVT=['Un pion au centre, comme toujours.','Les noirs répondent.','1re pièce développée : un cavalier, vers le centre.','Les noirs répondent.','2e pièce : le fou, qui vise f7.','Les noirs répondent.','3e pièce : l’autre cavalier.','Les noirs répondent.','Ce petit pas de pion libère le fou c1.','Les noirs répondent.','4e pièce : le dernier fou. Tout est développé !','Les noirs répondent.','Et le roque ! Mission accomplie en 7 coups, sans rien perdre.'];
 const DEMO={
  's-colonne':[{t:'Regarde la colonne c : il n’y a plus aucun pion, ni blanc ni noir. On dit qu’elle est « ouverte ».',hl:['c1','c2','c3','c4','c5','c6','c7','c8']},{mv:'Rfc1',t:'La tour se place sur la colonne ouverte : elle la contrôle de bas en haut.',ar:[['c1','c7']]},{t:'Bientôt, elle pourra entrer en c7, dans le camp adverse. Une tour sur une colonne ouverte est une tour active.',ar:[['c1','c7']]}],
