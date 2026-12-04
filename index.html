@@ -120,6 +120,7 @@ button.mini{min-height:34px;font-size:13px;padding:0 10px;background:var(--panel
 .llog li{margin:5px 0}.llog li::marker{color:var(--mut)}
 .llog b{white-space:nowrap}.llog .op b{color:var(--mut)}
 .dh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+#ldemo{margin:4px 0 12px}
 .dtag{background:#5fa8d3;color:#10202b;font-weight:800;font-size:12.5px;border-radius:99px;padding:3px 10px}
 @media(max-width:860px){.lgrid{grid-template-columns:minmax(0,1fr);gap:10px}.act h2{font-size:21px}.intro{font-size:15px;margin-bottom:10px}}
 /* coach bubble */
@@ -310,12 +311,12 @@ a.mini.lnk{display:inline-flex;align-items:center;justify-content:center;min-hei
     <div class="act">
      <p class="kick" id="lch"></p>
      <h2 id="lt"></h2>
-     <div class="intro" id="lintro"></div>
      <div id="ldemo" hidden>
       <div class="dh"><span class="dtag">Démonstration</span><span class="mut" id="ldn"></span></div>
       <div class="coach"><div class="cav" aria-hidden="true">♞&#xFE0E;</div><div class="bub" id="ldt" aria-live="polite"></div></div>
-      <div class="btns"><button id="dnext" class="pri">Suivant ›</button><button id="dskip">Passer la démo</button></div>
+      <div class="btns"><button id="dnext" class="pri">Suivant ›</button><button id="dauto">Lecture auto</button><button id="dskip">Passer la démo</button></div>
      </div>
+     <div class="intro" id="lintro"></div>
      <div id="lplay">
       <p class="goal" id="lgoal"></p>
       <div class="stat" id="lstat"></div>
@@ -463,7 +464,7 @@ function evaluate(s){const b=s.b;let mat=0,ps=0,npm=0,wm=0,bm=0,wk=-1,bk=-1;
  if(wk>=0)ps+=(eg?T.ke:T.k)[kidx(wk,true)];if(bk>=0)ps-=(eg?T.ke:T.k)[kidx(bk,false)];
  if(eg&&wk>=0&&bk>=0&&Math.abs(wm-bm)>=400){const lw=wm>bm,lk=lw?bk:wk,wkk=lw?wk:bk;
   const lr=lk>>3,lc=lk&7,cd=Math.max(3-lr,lr-4)+Math.max(3-lc,lc-4);const kd=Math.abs((wk>>3)-(bk>>3))+Math.abs((wk&7)-(bk&7));
-  const bonus=cd*14+(14-kd)*6;ps+=lw?bonus:-bonus}
+  const bonus=cd*30+(14-kd)*12;ps+=lw?bonus:-bonus}
  const sc=mat+ps;return s.t==='w'?sc:-sc}
 function ordScore(m){return(m.x?VAL[m.x.toLowerCase()]*10-VAL[m.p.toLowerCase()]/10+1000:0)+(m.pr?VAL[m.pr.toLowerCase()]:0)}
 function order(ms){return ms.sort((a,b)=>ordScore(b)-ordScore(a))}
@@ -650,6 +651,12 @@ const CH=[
  {id:'echec3',t:'Les 3 réponses à un échec',type:'win',fen:'6k1/5ppp/8/2b5/8/3N4/6PP/2B3K1 w - - 0 1',intro:'Contre un échec, il y a trois réponses : <b>fuir</b> avec le roi, <b>bloquer</b> avec une pièce, ou <b>prendre</b> la pièce qui attaque. Prendre est souvent le meilleur choix !',goal:'Tu es en échec. Trouve la meilleure réponse.',yes:'Tu prends la pièce qui fait échec : problème réglé, et une pièce gagnée.',no:'Ça pare l’échec, mais il y a mieux : peux-tu prendre la pièce qui attaque ?'},
  {id:'def-mat',t:'Parer une menace de mat',type:'win',fen:'6k1/5ppp/3b4/8/7q/8/5PPP/R4RK1 w - - 0 1',intro:'Avant chaque coup, regarde ce que veut l’adversaire. Ici, les noirs menacent <b>Dxh2 mat</b> : la dame, soutenue par le fou, vise la case h2.',goal:'Défends-toi contre le mat !',yes:'Le mat est paré, bien joué.',no:'Les noirs jouent maintenant Dxh2 mat. Il faut bloquer le fou, protéger h2 ou chasser la dame.'}]}];
 const ALL=CH.flatMap((c,ci)=>c.L.map(l=>Object.assign(l,{ci})));
+const EXV={"tour":[{"f":"8/8/8/8/8/8/8/R7 w - - 0 1","stars":["h1","h8","a8"],"par":3},{"f":"8/8/8/8/3R4/8/8/8 w - - 0 1","stars":["d7","g7","g2","b2"],"par":4}],"fou":[{"f":"8/8/8/8/8/8/8/2B5 w - - 0 1","stars":["a3","d6","h2"],"par":3},{"f":"8/8/8/8/8/8/8/5B2 w - - 0 1","stars":["h3","c6","a4"],"par":4}],"dame":[{"f":"8/8/8/8/8/8/8/3Q4 w - - 0 1","stars":["a4","e8","h5"],"par":3},{"f":"8/8/8/8/8/8/8/3Q4 w - - 0 1","stars":["h1","a8","h8","d5"],"par":4}],"roi":[{"f":"8/8/8/8/8/8/8/4K3 w - - 0 1","stars":["c3","e4"],"par":4},{"f":"8/8/8/8/8/8/8/4K3 w - - 0 1","stars":["g2","h4","f5"],"par":6}],"cavalier":[{"f":"8/8/8/8/8/8/8/6N1 w - - 0 1","stars":["f3","g5","e6"],"par":3},{"f":"8/8/8/8/8/8/8/1N6 w - - 0 1","stars":["c3","d5","f6","h7"],"par":4}],"pion":[{"f":"8/8/8/5p2/4p3/8/3P4/8 w - - 0 1","par":3},{"f":"8/8/8/6p1/8/7p/6P1/8 w - - 0 1","par":3}],"promo":[{"f":"8/8/8/6P1/8/8/8/8 w - - 0 1","stars":["g8"],"par":3},{"f":"8/8/8/8/8/8/3P4/8 w - - 0 1","stars":["d8"],"par":5}],"roque":[{"f":"r3k2r/pppppppp/8/8/8/8/8/4K3 b kq - 0 1","ok":["O-O","O-O-O"]},{"f":"4k3/8/8/8/8/8/PPPPPPPP/RN2K2R w KQ - 0 1","ok":["O-O"]}],"prise-tour":[{"f":"8/p2p4/8/8/3R4/8/8/7p w - - 0 1","par":4},{"f":"1p4p1/8/8/8/1R4p1/8/8/8 w - - 0 1","par":3}],"prise-cav":[{"f":"8/8/2p5/8/3p4/5p2/8/6N1 w - - 0 1","par":3},{"f":"8/8/8/5p2/3p4/1p6/8/N7 w - - 0 1","par":3}],"valeur":[{"f":"3k4/8/8/4q3/8/8/4R3/3K4 w - - 0 1"},{"f":"4k3/3r4/8/8/3Q4/8/8/4K3 b - - 0 1"}],"protege":[{"f":"1k6/ppp5/3p4/4n3/8/8/PPP5/1K2R1b1 w - - 0 1"},{"f":"1B1r2k1/5ppp/8/8/3N4/4P3/5PPP/6K1 b - - 0 1"}],"mat-tour":[{"f":"7k/8/6K1/8/8/8/8/R7 w - - 0 1"},{"f":"7r/8/8/8/8/1k6/8/K7 b - - 0 1"}],"couloir":[{"f":"1k6/ppp5/8/8/8/8/PPP5/1K5R w - - 0 1"},{"f":"r5k1/5ppp/8/8/8/8/5PPP/6K1 b - - 0 1"}],"mat-dame":[{"f":"k7/8/1K6/8/8/8/8/7Q w - - 0 1"},{"f":"q7/8/8/8/8/6k1/8/7K b - - 0 1"}],"berger":[{"f":"rnb1k1nr/pppp1ppp/8/2b1p3/4P2q/2N2N2/PPPP1PPP/R1BQKB1R b KQkq - 0 1"},{"f":"r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 4 4"}],"etouffe":[{"f":"kr6/pp6/8/1N6/8/8/8/1K6 w - - 0 1"},{"f":"6k1/8/8/8/6n1/8/6PP/6RK b - - 0 1"}],"pat":[{"f":"7k/5Q2/6K1/8/8/8/8/8 w - - 0 1"},{"f":"8/8/8/8/8/1k6/2q5/K7 b - - 0 1"}],"centre":[{"f":"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1","ok":["e5","d5","c5","Nc6","Nf6","e6","c6"]},{"f":"rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1","ok":["d5","Nf6","e6","c5","f5"]}],"develop":[{"f":"rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2","ok":["Nc6","Nf6"]},{"f":"rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2","ok":["Nf3","Bf4","Nc3","Bg5"]}],"abri":[{"f":"rnbqk2r/pppp1ppp/5n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R b KQkq - 0 1","ok":["O-O"]},{"f":"r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 1 5","ok":["O-O"]}],"def-berger":[{"f":"rnb1k1nr/pppp1ppp/8/2b1p3/4P2q/2N5/PPPP1PPP/R1BQKBNR w KQkq - 0 1","ok":["g3","Qe2","Qf3"]},{"f":"r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR b KQkq - 3 3","ok":["Nf6","Qf6","Qe7","Nh6"]}],"fourchette-c":[{"f":"3k3r/8/8/4N3/8/8/8/3K4 w - - 0 1"},{"f":"4k3/8/8/8/3n4/8/8/R3K3 b - - 0 1"}],"fourchette-p":[{"f":"3k4/8/3n1n2/8/4P3/8/8/3K4 w - - 0 1"},{"f":"4k3/8/8/3p4/8/2N1N3/8/4K3 b - - 0 1"}],"fourchette-d":[{"f":"1k5r/8/8/8/8/8/8/3KQ3 w - - 0 1"},{"f":"3qk3/8/8/8/8/8/8/R5K1 b - - 0 1"}],"enfilade":[{"f":"3k3q/8/8/8/8/8/8/R2K4 w - - 0 1"},{"f":"4k2r/8/8/8/8/8/8/Q3K3 b - - 0 1"}],"clouage":[{"f":"7k/6q1/8/8/8/2P1B3/8/1K6 w - - 0 1"},{"f":"6k1/8/3b1p2/8/8/8/1Q6/K7 b - - 0 1"}],"kq":[{"f":"8/8/3k4/8/8/8/8/4K2Q w - - 0 1"}],"kr":[{"f":"8/8/8/8/2k5/8/8/4K2R w - - 0 1"}],"decouverte":[{"f":"1k1q4/p1p5/8/8/3N4/8/PPP5/1K1R4 w - - 0 1"},{"f":"4r1k1/5ppp/8/4n3/8/8/5P1P/4Q1K1 b - - 0 1"}],"echec-dec":[{"f":"k3q3/p7/1p6/3N4/8/8/PPP3B1/1K6 w - - 0 1"},{"f":"6k1/1b3ppp/8/8/4n3/6P1/7P/3Q3K b - - 0 1"}],"royale":[{"f":"1k1q4/p1p5/8/4N3/8/8/PPP5/1K6 w - - 0 1"},{"f":"6k1/5ppp/8/8/3n4/8/5P1P/4Q1K1 b - - 0 1"}],"baiser":[{"f":"1k6/p1p5/Qp6/8/8/8/6B1/1K6 w - - 0 1"},{"f":"6k1/1b6/8/8/8/6Pq/5P1P/6K1 b - - 0 1"}],"anastasia":[{"f":"8/kp1N4/8/8/8/8/8/4R2K w - - 0 1"},{"f":"k2r4/8/8/8/8/8/4n1PK/8 b - - 0 1"}],"boden":[{"f":"4rk2/4p3/8/8/2B5/8/8/2BK4 w - - 0 1"},{"f":"4kb2/8/8/5b2/8/8/3P4/2KR4 b - - 0 1"}],"sac-dame":[{"f":"1k5r/ppp5/8/8/8/8/PPP1Q3/1K2R3 w - - 0 1"},{"f":"3r2k1/3q1ppp/8/8/8/8/5PPP/R5K1 b - - 0 1"}],"deux-tours":[{"f":"8/8/2k5/8/8/8/8/1R2K1R1 w - - 0 1"}],"carre":[{"f":"8/8/8/2k5/7P/8/8/K7 w - - 0 1","ok":["h5"]},{"f":"7k/8/8/p7/5K2/8/8/8 b - - 0 1","ok":["a4"]}],"percee":[{"f":"k7/5ppp/8/5PPP/8/8/8/K7 w - - 0 1","ok":["g6"]},{"f":"7k/8/8/8/ppp5/8/PPP5/7K b - - 0 1","ok":["b3"]}],"def-piece":[{"f":"rnbkqbnr/ppp1pppp/8/8/3p4/2N5/PPPPPPPP/R1BKQBNR w - - 0 1","ok":["Ne4","Nd5","Nb1"]},{"f":"rnbqkb1r/pppppppp/5n2/4P3/8/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1","ok":["Nd5","Ne4","Ng8"]}],"echec3":[{"f":"1k6/ppp5/8/5b2/8/4N3/PP6/1K3B2 w - - 0 1"},{"f":"2b3k1/6pp/3n4/8/2B5/8/5PPP/6K1 b - - 0 1"}],"def-mat":[{"f":"1k6/ppp5/4b3/8/q7/8/PPP5/1KR4R w - - 0 1"},{"f":"r4rk1/5ppp/8/7Q/8/3B4/5PPP/6K1 b - - 0 1"}]};
+const DEMOL={"tour":["Ra5","Rf5","Rf8"],"fou":["Be3","Bb6","Bg1"],"dame":["Qd6","Qa3","Qg3"],"roi":["Kd2","Ke3","Kf4","Kg3"],"cavalier":["Nc3","Ne4","Nf6"],"pion":["e4","exd5","dxc6"],"promo":["b6","b7","b8=Q"],"roque":["O-O"],"prise-tour":["Rxa6","Rxf6","Rxf2"],"prise-cav":["Nxe2","Nxc3","Nxd5"],"valeur":["Rxd5","Ke7","Rd1"],"protege":["Rxb1","Kf8","Kf1"],"mat-tour":["Rh8"],"couloir":["Ra8"],"mat-dame":["Qg7"],"berger":["Qxf7"],"etouffe":["Nf7"],"pat":["Qd8"],"centre":["e4"],"develop":["Nf3"],"abri":["O-O"],"def-berger":["g6"],"fourchette-c":["Nc7","Kd7","Nxa8"],"fourchette-p":["d5","Kd7","dxc6"],"fourchette-d":["Qd5","Kg7","Qxa8"],"enfilade":["Rh8","Kd7","Rxa8"],"clouage":["Be4","Kb8","Bxb7"],"kq":["Kf2","Ke4","Qd6","Kf5","Ke3","Kg5","Ke4","Kg4","Qe5","Kh4","Kf3","Kh3","Qh8"],"kr":["Rd1","Ke4","Ke2","Ke5","Kf3","Kf5","Re1","Kf6","Kf4","Kf7","Kf5","Kf8","Kg6","Kg8","Re8"],"decouverte":["Nf6","Kg7","Nxe8"],"echec-dec":["Nf7","Kg8","Nxd8"],"royale":["Nf6","Kf8","Nxe8"],"baiser":["Qg7"],"anastasia":["Rh1"],"boden":["Ba6"],"sac-dame":["Qd8","Rxd8","Rxd8"],"deux-tours":["Rd1","Ke4","Ke2","Ke5","Kf3","Kf5","Rhe1","Kf6","Kf4","Kf7","Kf5","Kf8","Kg6","Kg8","Rd8"],"carre":["a5"],"percee":["b6"],"def-piece":["Nd4"],"echec3":["Nxc5","f5","Kf2"],"def-mat":["g3"]};
+const GOALV={roque:'Roque ! Touche ton roi, puis la case à deux pas de lui.',carre:'Le roi adverse peut-il rattraper ton pion ? Joue le bon coup.',valeur:'Une pièce adverse n’est pas protégée. Gagne-la !',enfilade:'Gagne la dame adverse.',clouage:'Cloue la dame adverse contre son roi.','fourchette-d':'Gagne la tour adverse.',decouverte:'Ta tour est cachée derrière ton cavalier. Gagne la dame adverse.','echec-dec':'Ton fou vise le roi adverse, mais ton cavalier le bloque. Gagne la dame.',pion:'Avance ton pion et prends tous les pions noirs.'};
+const YESV={carre:'Le roi adverse est hors du carré : ton pion ne peut plus être rattrapé.',protege:'Bien vu : cette pièce n’était pas protégée.',percee:'Le sacrifice crée un pion passé que personne ne peut arrêter.'};
+const NOV={carre:'Chaque coup compte : pousse ton pion tout de suite.','def-piece':'Piège ! Sur cette case, ton cavalier peut être pris : regarde les diagonales de la dame adverse.','def-mat':'Ce coup ne pare pas la menace de mat. Regarde ce que vise la dame adverse.',roque:'Ce n’est pas un roque. Touche le roi, puis la case à deux pas de lui.',abri:'Il y a mieux : mets ton roi en sécurité en roquant.','def-berger':'Attention, la dame adverse menace un mat ! Protège la case visée ou chasse la dame.'};
+ALL.forEach(l=>{const v=EXV[l.id];if(!v)return;l.pos=[{f:l.fen,ok:l.ok,stars:l.stars,par:l.par}].concat(v);l.exs=v.map((_,i)=>i+1);if(l.type==='play')l.exs.push(0)});
 const SCH=[
 {t:'Ouvertures',d:'Apprends une ouverture coup par coup. Le bot joue les réponses classiques et le coach explique l’idée de chaque coup.',L:[
  {id:'s-ital',t:'La partie italienne',side:'w',type:'line',line:'e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O'.split(' '),plan:[
@@ -761,21 +768,31 @@ const lb=makeBoard($('#lboard'),i=>lpick.click(i),lpick);
 function fb(t,c){const f=$('#lfb');f.textContent=t;f.className='fb'+(c?' '+c:'')}
 function openLesson(k,src,skip){src=src||'p';const L=LIST(src)[k];const s=E.parse(L.fen||E.START);
  LS={k,src,L,s,side:L.side||s.t,moves:0,won:false,lock:false,stars:new Set((L.stars||[]).map(E.sqIdx)),last:null,arrows:[],hl:-1,hls:[],i:0,err:0,log:[],castled:false,stage:0,tried:false,failed:false,hinted:false,pawns0:s.b.filter(p=>p==='p').length};
+ LS.P={f:L.fen||E.START,ok:L.ok,stars:L.stars,par:L.par};LS.exk=null;stopAuto();
  if(L.type==='win')LS.ana=call('analyze',L.fen,3);
  lpick.reset();$$('main>section').forEach(x=>x.hidden=x.id!=='lesson');
  $('#lch').textContent=src==='t'?`${TNAME[TMODE]||'Entraînement'} · ${k+1} / ${TLIST.length}`:src==='s'?`Stratégies · ${SCH[L.ci].t}`:`Chapitre ${L.ci+1} · ${CH[L.ci].t}`;$('#lt').textContent=L.t;$('#lintro').innerHTML=L.intro;$('#lgoal').textContent=L.goal;
  $('#lnext').hidden=true;$('#llog').hidden=L.type!=='line';fb(src!=='t'&&P.done[L.id]?'Déjà réussi — tu peux le refaire.':'');
- $('#ldemo').hidden=true;$('#lplay').hidden=false;$('#ldemob').hidden=!(src==='s'&&demoSteps(L));
+ $('#ldemo').hidden=true;$('#lplay').hidden=false;$('#ldemob').hidden=!((src==='s'||src==='p')&&demoSteps(L));
  window.scrollTo({top:0});
- if(src==='s'&&!skip&&demoSteps(L)){startDemo();return}
+ if((src==='s'||src==='p')&&!skip&&demoSteps(L)){startDemo();return}
+ if(src==='p'&&L.exs){loadEx(0);return}
  drawL();if(L.type==='line'&&LS.side==='b')lineBot()}
+function exGoal(L,P,base){let g=base?L.goal:(GOALV[L.id]||L.goal.replace(/les \d+ étoiles/,'toutes les étoiles'));if(E.parse(P.f).t==='b'&&!/noirs/.test(g))g+=' Tu joues les noirs.';return g}
+function loadEx(i){const L=LS.L,pos=L.pos[L.exs[i]],s=E.parse(pos.f);stopAuto();LS.exk=i;
+ const base=L.exs[i]===0;LS.P=Object.assign({},pos,base?{}:{yes:YESV[L.id],no:NOV[L.id]});
+ Object.assign(LS,{s,side:s.t,moves:0,won:false,lock:false,stars:new Set((pos.stars||[]).map(E.sqIdx)),last:null,arrows:[],hl:-1,hls:[],stage:0,err:0,nextEx:false,failed:false,hinted:false,tried:false,demo:null,pawns0:s.b.filter(p=>p==='p').length});
+ if(L.type==='win')LS.ana=call('analyze',pos.f,3);
+ lpick.reset();$('#ldemo').hidden=true;$('#lplay').hidden=false;$('#lnext').hidden=true;$('#lgoal').textContent=exGoal(L,pos,base);
+ fb(i===0&&P.done[L.id]?'Déjà réussi — tu peux le refaire.':'');drawL();window.scrollTo({top:0,behavior:'smooth'})}
 function drawL(){if(!LS)return;const s=LS.s,L=LS.L;
  lb.draw({s,flip:LS.side==='b',sel:lpick.sel,hl:LS.hl,hls:LS.hls,targets:lpick.targets(s),last:LS.last,check:chk(s),stars:[...LS.stars],arrows:LS.arrows});
- let st='';if(L.type==='stars')st=`Coups : ${LS.moves} · Étoiles restantes : ${LS.stars.size} · Record : ${L.par} coups`;
- else if(L.type==='collect')st=`Coups : ${LS.moves} · Pions restants : ${s.b.filter(p=>p&&E.colr(p)!==LS.side).length} · Record : ${L.par} coups`;
+ let st='';if(L.type==='stars')st=`Coups : ${LS.moves} · Étoiles restantes : ${LS.stars.size} · Record : ${LS.P.par} coups`;
+ else if(L.type==='collect')st=`Coups : ${LS.moves} · Pions restants : ${s.b.filter(p=>p&&E.colr(p)!==LS.side).length} · Record : ${LS.P.par} coups`;
  else if(L.type==='play')st=`Coups joués : ${LS.moves}`;
  else if(L.type==='line')st=`Progression : ${LS.i} / ${L.line.length} coups`;
  else if(L.type==='mission')st=missionStat();
+ if(LS.exk!=null&&L.exs)st=`Exercice ${LS.exk+1} / ${L.exs.length}`+(st?' · '+st:'');
  $('#lstat').textContent=st;
  if(L.type==='line')$('#llog').innerHTML=LS.log.map(x=>`<li class="${x.me?'me':'op'}"><b>${esc(fr(x.san))}</b>${x.but?` <span class="lbut">${esc(x.but)}</span>`:''}<br>${esc(x.why)}</li>`).join('');const lg=$('#llog');lg.scrollTop=lg.scrollHeight}
 function myMinorsOut(s,side){const w=side==='w',b=s.b;return[[w?57:1,w?'N':'n'],[w?62:6,w?'N':'n'],[w?58:2,w?'B':'b'],[w?61:5,w?'B':'b']].filter(([i,p])=>b[i]!==p).length}
@@ -789,13 +806,13 @@ async function lineBot(){const L=LS.L,me=LS;LS.lock=true;drawL();await sleep(650
  LS.s=E.make(LS.s,m);LS.last=[m.f,m.t];sndFor(m,LS.s);LS.arrows=tgArrows(m.t,L.tg[LS.i],false);const bt=L.but[LS.i];LS.log.push({san:sn,why:L.why[LS.i],but:bt,me:false});LS.i++;LS.lock=false;drawL();
  fb(LS.i>=L.line.length?'':`L’adversaire joue ${fr(sn)} — but : ${bt.toLowerCase()}. À toi !`)}
 function nextLabel(){const last=LS.k>=LIST(LS.src).length-1;if(LS.src==='t'){$('#lnext').hidden=false;$('#lnext').textContent=last?'Terminer ✓':'Suivant →'}else{$('#lnext').hidden=last;$('#lnext').textContent=LS.src==='s'?'Exercice suivant →':'Leçon suivante →'}}
-function lwin(msg){const L=LS.L;LS.won=true;if(L.onResult){if(!LS.tried){LS.tried=true;const ok=!LS.hinted&&!LS.failed;L.onResult(ok);if(!ok)msg+=' (Réussi avec aide : il reviendra bientôt.)'}}else P.done[L.id]=true;save();fb(msg,'ok');nextLabel();renderHeader()}
-function lfail(msg){LS.lock=true;LS.failed=true;fb(msg,'bad');vib(80);if(LS.src==='t'){nextLabel();if($('#lnext').textContent.startsWith('Suivant'))$('#lnext').textContent='Passer →'}const L=LS.L;setTimeout(()=>{if(!LS||LS.L!==L||LS.won)return;LS.s=E.parse(L.fen);LS.last=null;LS.lock=false;drawL()},1600)}
+function lwin(msg){const L=LS.L;LS.won=true;if(LS.src==='p'&&L.exs&&LS.exk!=null&&LS.exk<L.exs.length-1){LS.nextEx=true;fb(msg,'ok');$('#lnext').hidden=false;$('#lnext').textContent=`Exercice suivant (${LS.exk+2}/${L.exs.length}) →`;return}if(LS.src==='p'&&L.exs)msg+=' Leçon réussie !';if(L.onResult){if(!LS.tried){LS.tried=true;const ok=!LS.hinted&&!LS.failed;L.onResult(ok);if(!ok)msg+=' (Réussi avec aide : il reviendra bientôt.)'}}else P.done[L.id]=true;save();fb(msg,'ok');nextLabel();renderHeader()}
+function lfail(msg){LS.lock=true;LS.failed=true;fb(msg,'bad');vib(80);if(LS.src==='t'){nextLabel();if($('#lnext').textContent.startsWith('Suivant'))$('#lnext').textContent='Passer →'}const L=LS.L;setTimeout(()=>{if(!LS||LS.L!==L||LS.won)return;LS.s=E.parse(LS.P.f);LS.last=null;LS.lock=false;drawL()},1600)}
 async function lessonMove(m){const L=LS.L,s0=LS.s,ms=E.legal(s0),sn=E.san(s0,m,ms);
  LS.s=E.make(s0,m);LS.last=[m.f,m.t];LS.moves++;LS.arrows=[];LS.hl=-1;LS.hls=[];sndFor(m,LS.s);
  if(L.type==='stars'||L.type==='collect'){LS.s.t=LS.side;LS.s.ep=-1;LS.stars.delete(m.t);drawL();
   const left=L.type==='stars'?LS.stars.size:LS.s.b.filter(p=>p&&E.colr(p)!==LS.side).length;
-  if(!left)lwin(LS.moves<=L.par?`Parfait : ${LS.moves} coups, le minimum possible !`:`Réussi en ${LS.moves} coups ! Le record est de ${L.par} : réessaie pour l’égaler si tu veux.`);
+  if(!left)lwin(LS.moves<=LS.P.par?`Parfait : ${LS.moves} coups, le minimum possible !`:`Réussi en ${LS.moves} coups ! Le record est de ${LS.P.par} : réessaie pour l’égaler si tu veux.`);
   else fb('');return}
  drawL();
  if(L.type==='mate1'){const st=E.status(E.fen(LS.s));
@@ -807,9 +824,9 @@ async function lessonMove(m){const L=LS.L,s0=LS.s,ms=E.legal(s0),sn=E.san(s0,m,m
   if(forces2(LS.s)){LS.stage=1;LS.lock=true;fb(`${fr(sn)} ! Bon début. Voyons la réponse…`,'ok');await sleep(700);if(!LS||LS.L!==L)return;
    const rs=E.legal(LS.s),r=rs[Math.floor(Math.random()*rs.length)],rsn=E.san(LS.s,r,rs);LS.s=E.make(LS.s,r);LS.last=[r.f,r.t];sndFor(r,LS.s);LS.lock=false;drawL();fb(`L’adversaire répond ${fr(rsn)}. À toi : fais mat !`)}
   else{LS.stage=0;lfail(st==='stalemate'?'Pat ! C’est nulle. Réessaie.':`${fr(sn)} laisse une défense à l’adversaire. Cherche un coup qui ne lui laisse aucune issue.`)}}
- else if(L.type==='choice'){if(L.ok.includes(sn.replace(/[+#]/g,'')))lwin(`${fr(sn)} — ${L.yes}`);else lfail(L.no)}
+ else if(L.type==='choice'){if((LS.P.ok||L.ok).includes(sn.replace(/[+#]/g,'')))lwin(`${fr(sn)} — ${LS.P.yes||L.yes}`);else lfail(LS.P.no||L.no)}
  else if(L.type==='win'){LS.lock=true;fb('Le coach vérifie…');const a=await LS.ana;if(!LS||LS.L!==L)return;const e=a.find(x=>same(x.m,m));
-  if(e&&e.score>=a[0].score-60){LS.lock=false;lwin(`${fr(sn)} ! ${L.yes}`)}else lfail(L.no?`${fr(sn)} : ${L.no}`:`${fr(sn)} ne gagne rien${e&&e.score<-150?', et tu risques même de perdre du matériel':''}. Cherche encore.`)}
+  if(e&&e.score>=a[0].score-60){LS.lock=false;lwin(`${fr(sn)} ! ${LS.P.yes||L.yes}`)}else lfail((LS.P.no||L.no)?`${fr(sn)} : ${LS.P.no||L.no}`:`${fr(sn)} ne gagne rien${e&&e.score<-150?', et tu risques même de perdre du matériel':''}. Cherche encore.`)}
  else if(L.type==='line'){const exp=L.line[LS.i];
   if(sn.replace(/[+#]/g,'')===exp){const bt=L.but[LS.i];LS.arrows=tgArrows(m.t,L.tg[LS.i],true);LS.log.push({san:sn,why:L.why[LS.i],but:bt,me:true});LS.i++;LS.err=0;drawL();
    if(LS.i>=L.line.length)lwin(`Ouverture jouée en entier ! Rejoue-la plusieurs fois pour bien la retenir.`);else{fb(`${fr(sn)} : c’est ça ! But : ${bt.toLowerCase()}.`,'ok');await sleep(900);if(LS&&LS.L===L)lineBot()}}
@@ -832,7 +849,7 @@ async function lessonMove(m){const L=LS.L,s0=LS.s,ms=E.legal(s0),sn=E.san(s0,m,m
   if(st){LS.lock=true;fb(st==='stalemate'?'Pat ! Le roi noir n’avait plus de coup : c’est nulle. Recommence, et laisse-lui toujours une case.':'Partie nulle. Recommence !','bad');return}
   LS.lock=true;await sleep(300);const r=await call('best',E.fen(LS.s),2);if(!LS||LS.L!==L)return;
   const sb=E.san(LS.s,r.m);LS.s=E.make(LS.s,r.m);LS.last=[r.m.f,r.m.t];LS.lock=false;drawL();
-  if(E.status(E.fen(LS.s))){fb('Partie nulle : le roi noir a pris ta pièce ! Recommence.','bad');LS.lock=true;return}
+  {const st2=E.status(E.fen(LS.s));if(st2){fb(st2==='material'?'Partie nulle : le roi noir a pris ta pièce ! Recommence.':st2==='stalemate'?'Pat ! C’est nulle. Recommence.':'Partie nulle (règle des 50 coups) : il faut mater plus vite. Recommence.','bad');LS.lock=true;return}}
   fb(`Le roi noir joue ${fr(sb)}.`)}}
 const forces2=s=>{const rs=E.legal(s);if(!rs.length)return false;return rs.every(r=>{const n=E.make(s,r);return E.legal(n).some(m=>E.status(E.fen(E.make(n,m)))==='mate')})};
 function missionCheck(m){const L=LS.L,s=LS.s,side=LS.side;
@@ -854,13 +871,13 @@ $('#lhint').onclick=async()=>{if(!LS||LS.won)return;LS.hinted=true;const L=LS.L,
  else if(L.type==='mate1'||(L.type==='mate2'&&LS.stage)){const ms=E.legal(s);m=ms.find(x=>E.status(E.fen(E.make(s,x)))==='mate')}
  else if(L.type==='mate2'){const ms=E.legal(s);m=ms.find(x=>E.status(E.fen(E.make(s,x)))==='mate')||ms.find(x=>forces2(E.make(s,x)))}
  else if(L.type==='win'){m=(await LS.ana)[0].m}
- else if(L.type==='choice'){const ms=E.legal(s);m=ms.find(x=>L.ok.includes(E.san(s,x,ms).replace(/[+#]/g,'')))}
+ else if(L.type==='choice'){const ms=E.legal(s);m=ms.find(x=>(LS.P.ok||L.ok).includes(E.san(s,x,ms).replace(/[+#]/g,'')))}
  else if(L.type==='play'||L.type==='mission'){fb('Le coach réfléchit…');const r=await call('best',E.fen(s),L.goal2==='develop'?3:4);m=r&&r.m}
  else if(L.type==='line'){const ms=E.legal(s);m=ms.find(x=>E.san(s,x,ms).replace(/[+#]/g,'')===L.line[LS.i])}
  if(m&&LS){LS.arrows=[[m.f,m.t,'#0b7a83']];fb('Indice : regarde la flèche.');drawL()}};
-$('#lreset').onclick=()=>LS&&openLesson(LS.k,LS.src,true);
-$('#lnext').onclick=()=>{if(!LS)return;if(LS.src==='t'&&LS.k>=TLIST.length-1){if(LS.L.onResult&&!LS.tried){LS.tried=true;LS.L.onResult(false)}endQueue();return}if(LS.src==='t'&&LS.L.onResult&&!LS.tried){LS.tried=true;LS.L.onResult(false)}openLesson(LS.k+1,LS.src)};
-$('#lback').onclick=()=>{const t=LS&&LS.src==='t';LS=null;if(t&&location.hash!=='#entrainement')location.hash='entrainement';else route()};
+$('#lreset').onclick=()=>{if(!LS)return;if(LS.exk!=null&&LS.L.exs)loadEx(LS.exk);else openLesson(LS.k,LS.src,true)};
+$('#lnext').onclick=()=>{if(!LS)return;if(LS.nextEx){loadEx(LS.exk+1);return}if(LS.src==='t'&&LS.k>=TLIST.length-1){if(LS.L.onResult&&!LS.tried){LS.tried=true;LS.L.onResult(false)}endQueue();return}if(LS.src==='t'&&LS.L.onResult&&!LS.tried){LS.tried=true;LS.L.onResult(false)}openLesson(LS.k+1,LS.src)};
+$('#lback').onclick=()=>{stopAuto();const t=LS&&LS.src==='t';LS=null;if(t&&location.hash!=='#entrainement')location.hash='entrainement';else route()};
 const DEV='e4 e5 Nf3 Nc6 Bc4 Bc5 Nc3 Nf6 d3 d6 Be3 Bb6 O-O'.split(' '),DEVT=['Un pion au centre, comme toujours.','Les noirs répondent.','1re pièce développée : un cavalier, vers le centre.','Les noirs répondent.','2e pièce : le fou, qui vise f7.','Les noirs répondent.','3e pièce : l’autre cavalier.','Les noirs répondent.','Ce petit pas de pion libère le fou c1.','Les noirs répondent.','4e pièce : le dernier fou. Tout est développé !','Les noirs répondent.','Et le roque ! Mission accomplie en 7 coups, sans rien perdre.'];
 const DEMO={
  's-colonne':[{t:'Regarde la colonne c : il n’y a plus aucun pion, ni blanc ni noir. On dit qu’elle est « ouverte ».',hl:['c1','c2','c3','c4','c5','c6','c7','c8']},{mv:'Rfc1',t:'La tour se place sur la colonne ouverte : elle la contrôle de bas en haut.',ar:[['c1','c7']]},{t:'Bientôt, elle pourra entrer en c7, dans le camp adverse. Une tour sur une colonne ouverte est une tour active.',ar:[['c1','c7']]}],
@@ -872,18 +889,29 @@ const DEMO={
  's-m-dev':DEV.map((mv,i)=>({mv,t:DEVT[i]})),
  's-m-promo':[{t:'Ton roi est DEVANT ton pion : c’est la clé de ces finales.',hl:['e6']},{mv:'Kd6',t:'Le roi garde la route libre pour le pion.'},{mv:'Kd8',t:'Le roi noir se place devant.'},{mv:'e6',t:'Le pion avance, protégé par le roi.'},{mv:'Ke8',t:'Les noirs bloquent.'},{mv:'e7',t:'Le pion arrive en e7, protégé par ton roi en d6.'},{mv:'Kf7',t:'Le roi noir doit s’écarter.'},{mv:'Kd7',t:'Ton roi contrôle maintenant la case e8.',ar:[['d7','e8']]},{mv:'Kf6',t:'Les noirs ne peuvent plus rien faire.'},{mv:'e8=Q',t:'Promotion ! Le pion devient une dame.'}],
  's-m-7e':[{mv:'Rd7',t:'D’abord, la tour monte en 7e rangée.',ar:[['d7','b7'],['d7','f7']]},{mv:'Kf8',t:'Les noirs protègent f7 avec leur roi.'},{mv:'Rxb7',t:'Alors on prend b7, qui n’est plus défendu.'},{mv:'a6',t:'Les noirs avancent leur pion pour le sauver…'},{mv:'Ra7',t:'…mais la tour reste en 7e et attaque déjà a6. Règle d’or : garde ta tour sur la 7e rangée !'}]};
-function demoSteps(L){if(L.type==='line')return L.line.map((mv,i)=>({mv,t:L.why[i],but:L.but[i],tg:L.tg[i]}));return DEMO[L.id]||null}
+const PLAYT=['Coupe le roi adverse : il a de moins en moins de cases.','Rapproche ton roi pour aider.','Resserre la boîte, sans laisser ta pièce sans protection.','Attention au pat : laisse toujours une case au roi adverse.'];
+function demoSteps(L){if(L.type==='line')return L.line.map((mv,i)=>({mv,t:L.why[i],but:L.but[i],tg:L.tg[i]}));if(DEMO[L.id])return DEMO[L.id];
+ const line=L.pos&&DEMOL[L.id];if(!line)return null;const st=[{t:`Exemple. ${L.goal} Regarde bien, puis ce sera à toi sur d’autres positions.`}];
+ if(L.type==='stars'||L.type==='collect')line.forEach(mv=>st.push({mv,walk:1}));
+ else if(L.type==='play')line.forEach((mv,i)=>st.push({mv,t:i===line.length-1?'Échec et mat !':i%2?'Le roi adverse cherche à s’échapper.':PLAYT[(i/2|0)%PLAYT.length]}));
+ else if(L.type==='mate2')line.forEach((mv,i)=>st.push({mv,t:['Premier coup : il ne laisse aucune défense à l’adversaire.','L’adversaire n’a pas le choix.','Échec et mat !'][i]}));
+ else if(L.type==='mate1')st.push({mv:line[0],t:'Échec et mat ! Le roi ne peut ni fuir, ni bloquer, ni prendre la pièce qui l’attaque.'});
+ else if(L.type==='choice')st.push({mv:line[0],t:L.yes});
+ else{const ln=(/x/.test(line[0])||!/x/.test(line[2]||''))?line.slice(0,1):line;ln.forEach((mv,i)=>st.push({mv,t:i===0?`C’est le bon coup ! ${L.yes}`:i===1?'L’adversaire fait de son mieux…':'…et tu récupères ton gain.'}))}
+ return st}
+let autoT=null;function stopAuto(){if(autoT){clearInterval(autoT);autoT=null}const b=$('#dauto');if(b)b.textContent='Lecture auto'}
 function startDemo(){const L=LS.L;LS.demo={i:-1,steps:demoSteps(L)};LS.s=E.parse(L.fen||E.START);LS.last=null;LS.arrows=[];LS.hls=[];LS.log=[];LS.lock=true;lpick.reset();
  $('#ldemo').hidden=false;$('#lplay').hidden=true;demoNext()}
 function demoNext(){const D=LS&&LS.demo;if(!D||D.i>=D.steps.length-1)return;D.i++;const st=D.steps[D.i],L=LS.L;
  LS.arrows=(st.ar||[]).map(([a,b])=>[E.sqIdx(a),E.sqIdx(b),'#81b64c']);LS.hls=(st.hl||[]).map(E.sqIdx);let pre='';
  if(st.mv){const ms=E.legal(LS.s),m=ms.find(x=>E.san(LS.s,x,ms).replace(/[+#]/g,'')===st.mv);
-  if(m){const me=LS.s.t===LS.side,sn=E.san(LS.s,m,ms);LS.s=E.make(LS.s,m);LS.last=[m.f,m.t];sndFor(m,LS.s);pre=(me?'Toi : ':'Adversaire : ')+fr(sn);if(st.tg)LS.arrows=tgArrows(m.t,st.tg,me);if(L.type==='line')LS.log.push({san:sn,why:st.t,but:st.but,me})}}
+  if(m){const me=LS.s.t===LS.side,sn=E.san(LS.s,m,ms);const star=LS.stars.has(m.t);LS.s=E.make(LS.s,m);LS.last=[m.f,m.t];sndFor(m,LS.s);if(L.type==='stars'||L.type==='collect'){LS.s.t=LS.side;LS.s.ep=-1;LS.stars.delete(m.t);if(st.walk){const left=L.type==='stars'?LS.stars.size:LS.s.b.filter(p=>p&&E.colr(p)!==LS.side).length;st.t=`${cap(le(m.p))} va en ${SQ(m.t)}${star?' et ramasse une étoile':m.x?' et prend le pion':''}.${left?'':` Tout est ramassé en ${D.i} coups : c’est le minimum !`}`}}pre=(me?'Toi : ':'Adversaire : ')+fr(sn);if(st.tg)LS.arrows=tgArrows(m.t,st.tg,me);if(L.type==='line')LS.log.push({san:sn,why:st.t,but:st.but,me})}}
  const last=D.i===D.steps.length-1;
  $('#ldn').textContent=`${D.i+1} / ${D.steps.length}`;
  $('#ldt').innerHTML=`${pre?`<p class="bt"><b>${esc(pre)}</b></p>`:''}${st.but?`<p class="but">But : ${esc(st.but)}</p>`:''}<p>${esc(st.t)}</p>${last?'<p class="botl">Fin de la démonstration. À toi de le refaire maintenant !</p>':''}`;
- $('#dnext').hidden=last;$('#dskip').className=last?'pri':'';$('#dskip').textContent=last?'À moi de jouer →':'Passer la démo';drawL()}
-$('#dnext').onclick=demoNext;
+ if(last)stopAuto();$('#dnext').hidden=last;$('#dauto').hidden=last;$('#dskip').className=last?'pri':'';$('#dskip').textContent=last?'À moi de jouer →':'Passer la démo';drawL()}
+$('#dnext').onclick=()=>{stopAuto();demoNext()};
+$('#dauto').onclick=()=>{if(autoT){stopAuto();return}demoNext();autoT=setInterval(()=>{if(!LS||!LS.demo){stopAuto();return}demoNext()},1500);$('#dauto').textContent='Pause'};
 $('#dskip').onclick=()=>LS&&openLesson(LS.k,LS.src,true);
 $('#ldemob').onclick=()=>LS&&openLesson(LS.k,LS.src,false);
 
