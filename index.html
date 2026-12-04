@@ -84,7 +84,7 @@
    <div class="sp">
     <div id="setup">
      <div class="sph"><b>Nouvelle partie</b><button class="mini" data-fs hidden>Plein écran</button></div>
-     <div class="seg seg2" id="mseg"><button data-m="bot">Contre un bot</button><button data-m="duo">À deux</button></div>
+     <div class="seg seg3" id="mseg"><button data-m="bot">Contre un bot</button><button data-m="duo">À deux</button><button data-m="imp">Mes parties</button></div>
      <div id="botzone">
       <div class="botbig" id="botbig"></div>
       <div class="bots" id="levels"></div>
@@ -93,9 +93,10 @@
       <div class="seg" id="cseg"><button data-c="w"><span class="pc w">♚&#xFE0E;</span>Blancs</button><button data-c="r">Hasard</button><button data-c="b"><span class="pc b">♚&#xFE0E;</span>Noirs</button></div>
      </div>
      <div id="duozone" hidden><p class="duotxt">Un seul téléphone posé entre deux joueurs assis face à face. Les pièces noires sont tournées vers le joueur d’en face, et le coach commente les coups des deux camps. Idéal pour jouer en famille ou entre amis.</p></div>
-     <div class="lbl">Pendule</div>
+     <div id="impzone" hidden></div>
+     <div class="lbl" id="klbl">Pendule</div>
      <div class="seg seg4" id="kseg"><button data-k="0">Sans</button><button data-k="5">5 min</button><button data-k="10">10 min</button><button data-k="15">15 min</button></div>
-     <div class="go"><button class="pri big" id="start">Jouer</button></div>
+     <div class="go" id="gogo"><button class="pri big" id="start">Jouer</button></div>
     </div>
     <div id="game" hidden>
      <div class="sph"><b id="sptitle"></b><button class="mini" data-fs hidden>Plein écran</button></div>
@@ -124,6 +125,7 @@
 <script src="js/data/strategies.js"></script>
 <script src="js/lecons.js"></script>
 <script src="js/jeu.js"></script>
+<script src="js/import.js"></script>
 <script src="js/entrainement.js"></script>
 <script src="js/accueil.js"></script>
 </body>

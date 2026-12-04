@@ -10,7 +10,7 @@ const dstr=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Str
 const today=()=>dstr(new Date());
 const yesterday=()=>{const d=new Date();d.setDate(d.getDate()-1);return dstr(d)};
 const streakNow=()=>P.streak.last===today()||P.streak.last===yesterday()?P.streak.n:0;
-function addReviewCards(g){const B=LEVELS[g.level-1];let n=0;
+function addReviewCards(g){const B=oppB(g);let n=0;
  g.hist.forEach(h=>{if(h.by!=='p'||!['err','gaf','mm'].includes(h.cls)||!h.fenB||P.cards.some(c=>c.fen===h.fenB))return;
   P.cards.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),fen:h.fenB,best:h.best,played:h.san,cls:h.cls,bot:B.n,d:Date.now(),box:0,due:Date.now(),ok:0});n++});
  P.cards=P.cards.slice(-200);return n}
