@@ -103,21 +103,24 @@ button.mini{min-height:34px;font-size:13px;padding:0 10px;background:var(--panel
 .les.cur{background:var(--soft);box-shadow:inset 0 0 0 2px var(--green),var(--sh)}
 /* lesson */
 .back{margin-bottom:12px;min-height:38px;background:var(--panel)}
-.lgrid{display:grid;gap:24px;grid-template-columns:minmax(0,min(600px,calc(100vh - 200px))) minmax(0,1fr);align-items:start}
-.act{background:var(--panel);border-radius:8px;margin-top:10px;padding:12px}
+.lgrid{display:grid;gap:22px;grid-template-columns:minmax(0,min(620px,calc(100vh - 110px))) minmax(300px,1fr);align-items:start}
+.lside{display:flex;flex-direction:column;gap:10px}
+.act h2{font-size:clamp(22px,2.4vw,28px);margin-bottom:4px}
+.act{background:var(--panel);border-radius:8px;padding:14px 14px 12px}
 .btns{display:flex;flex-wrap:wrap;gap:8px}.btns button{flex:1 1 auto}
 .kick{color:var(--green);font-weight:700;margin:0 0 4px;font-size:14px}
-.intro{font-size:16.5px;margin:6px 0 14px;color:#e4e2de}
-.goal{font-weight:700;font-size:16px;margin:0 0 4px}
+.intro{font-size:16px;margin:4px 0 12px;color:#e4e2de}
+.intro:empty{display:none}
+.goal{font-weight:700;font-size:16px;margin:0 0 4px;padding-top:10px;border-top:1px solid #3a3835}
 .fb{min-height:24px;margin:6px 0 10px;font-weight:600}
 .fb.ok{color:#a3d76e}.fb.bad{color:#ff8a7a}
 .stat{font-size:14px;color:var(--mut)}
-.llog{margin:6px 0 4px;padding-left:24px;font-size:15px;max-height:340px;overflow:auto;background:var(--panel);border-radius:8px;padding:10px 12px 10px 34px}
+.llog{margin:0;padding-left:24px;font-size:15px;max-height:340px;overflow:auto;background:var(--panel);border-radius:8px;padding:10px 12px 10px 34px}
 .llog li{margin:5px 0}.llog li::marker{color:var(--mut)}
 .llog b{white-space:nowrap}.llog .op b{color:var(--mut)}
 .dh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 .dtag{background:#5fa8d3;color:#10202b;font-weight:800;font-size:12.5px;border-radius:99px;padding:3px 10px}
-@media(max-width:860px){.lgrid{grid-template-columns:minmax(0,1fr);gap:14px}}
+@media(max-width:860px){.lgrid{grid-template-columns:minmax(0,1fr);gap:10px}.act h2{font-size:21px}.intro{font-size:15px;margin-bottom:10px}}
 /* coach bubble */
 .coach{display:flex;gap:10px;align-items:flex-start}
 .cav{width:42px;height:42px;border-radius:50%;background:var(--wood);display:grid;place-items:center;font-family:"Noto Sans Symbols 2",serif;font-size:26px;flex:none;color:#fff}
@@ -203,10 +206,10 @@ input[type=file]{font-size:14px;color:var(--mut);max-width:100%}
 .lbl{padding:14px 16px 6px;color:var(--mut);font-size:14px;font-weight:700}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:0 16px}
 .seg button{background:var(--soft);display:flex;align-items:center;justify-content:center;gap:6px}
-.seg .pc{font-size:22px}
+.seg .pc{font-size:22px}.seg .pc.b{color:#24211f;text-shadow:0 0 1px #d6d1c8,0 0 1px #d6d1c8}
 .seg button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--green),var(--sh)}
 .go{padding:18px 16px 18px}
-@media(max-width:980px){#v-jouer.setup .bcol{display:none}}
+@media(max-width:980px){#v-jouer.setup .bcol{display:none}#game>.sph{display:none}#game .coach{padding-top:12px}}
 /* report */
 .rep{padding:4px 16px 16px}
 .rh{display:flex;flex-direction:column;margin:6px 0 8px}
@@ -241,6 +244,7 @@ input[type=file]{font-size:14px;color:var(--mut);max-width:100%}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
 #promo,#dlg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:200;padding:16px}
 .pp{display:flex;gap:8px;background:var(--panel);padding:14px;border-radius:10px;flex-wrap:wrap;justify-content:center}
+.ppw{background:var(--panel);border-radius:10px;padding:14px 14px 4px;text-align:center}.ppt{margin:0;font-weight:800}
 .pcb{width:72px;height:72px;padding:0;background:var(--lt);box-shadow:none}
 .pcb:hover{background:#fff}
 .pcb .pc{font-size:52px}
@@ -266,9 +270,12 @@ input[type=file]{font-size:14px;color:var(--mut);max-width:100%}
  <section id="lesson" hidden>
   <div class="row" style="justify-content:space-between;margin-bottom:10px"><button class="back" id="lback" style="margin:0">← Retour</button><button class="mini" data-fs hidden>Plein écran</button></div>
   <div class="lgrid">
-   <div>
-    <div class="bwrap"><div id="lboard"></div></div>
+   <div class="bwrap"><div id="lboard"></div></div>
+   <div class="lside">
     <div class="act">
+     <p class="kick" id="lch"></p>
+     <h2 id="lt"></h2>
+     <div class="intro" id="lintro"></div>
      <div id="ldemo" hidden>
       <div class="dh"><span class="dtag">Démonstration</span><span class="mut" id="ldn"></span></div>
       <div class="coach"><div class="cav" aria-hidden="true">♞&#xFE0E;</div><div class="bub" id="ldt" aria-live="polite"></div></div>
@@ -281,11 +288,6 @@ input[type=file]{font-size:14px;color:var(--mut);max-width:100%}
       <div class="btns"><button id="lhint">Indice</button><button id="lreset">Recommencer</button><button id="ldemob" hidden>Revoir la démo</button><button id="lnext" class="pri" hidden>Suivant →</button></div>
      </div>
     </div>
-   </div>
-   <div>
-    <p class="kick" id="lch"></p>
-    <h2 id="lt"></h2>
-    <div class="intro" id="lintro"></div>
     <ol class="llog" id="llog" hidden></ol>
    </div>
   </div>
@@ -342,7 +344,7 @@ input[type=file]{font-size:14px;color:var(--mut);max-width:100%}
 </main>
 </div>
 </div>
-<div id="promo" hidden><div class="pp" role="dialog" aria-label="Promotion"></div></div>
+<div id="promo" hidden><div class="ppw"><p class="ppt">Promotion : choisis ta pièce</p><div class="pp" role="dialog" aria-label="Promotion"></div></div></div>
 <div id="dlg" hidden><div class="card dlgc" role="dialog"><p id="dlgt"></p><div class="row"><button id="dlgno">Annuler</button><button id="dlgyes" class="pri">Confirmer</button></div></div></div>
 
 <script id="eng">
@@ -908,6 +910,7 @@ function hangingOf(s,color){const opp=color==='w'?'b':'w',out=[];
  return out.sort((a,b)=>b.v-a.v)}
 function grade(e,b,n){const loss=Math.max(0,wp(b.score)-wp(e.score));let acc=Math.max(0,Math.min(100,103.1668*Math.exp(-0.04354*loss)-3.1669));
  let cls=n===1?'force':(e.score>=b.score||same(b.m,e.m))?'best':loss<2?'exc':loss<5?'bon':loss<10?'imp':loss<20?'err':'gaf';
+ const cpl=b.score-e.score;if(cls!=='best'&&cls!=='force'&&Math.abs(b.score)<MATE-200){if(cpl<35){cls='exc';acc=Math.max(acc,92)}else if(cpl<70&&BAD.includes(cls)){cls='bon';acc=Math.max(acc,82)}}
  if(b.score>=MATE-60&&e.score<MATE-60&&cls!=='force'){cls='mm';acc=Math.min(acc,60)}
  return{cls,acc,loss}}
 function judge(s0,m,e,b,ms){const me=s0.t,n=E.make(s0,m),p=low(m.p),mv=s0.f;
