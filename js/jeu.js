@@ -176,7 +176,7 @@ function finishGame(res,how){const g=G;clockStop();g.over=true;g.busy=false;g.th
  if(!g.duo&&!g.practice){const B=LEVELS[g.level-1],R=report(g);
   const sc=res==='win'?1:res==='draw'?.5:0,ex=1/(1+Math.pow(10,(B.elo-P.rating)/400));P.rating=Math.max(100,Math.round(P.rating+40*(sc-ex)));
   if(res==='win'){P.beaten=P.beaten||{};P.beaten[g.level]=1;const nx=nextBot(g.level);if(nx){g.nextLvl=nx;selLvl=nx;unl=LEVELS[nx-1].n}}
-  P.games.unshift({d:g.d,lvl:g.level,pc:g.pc,res,how,acc:R.acc,helps:g.helps,sf:g.startFen,op:g.opening||'',ol:g.openLes||'',h:g.hist.map(packH)});P.games=P.games.slice(0,25)}
+  P.games.unshift({d:g.d,lvl:g.level,pc:g.pc,res,how,acc:R.acc,helps:g.helps,sf:g.startFen,op:g.opening||'',ol:g.openLes||'',h:g.hist.map(packH)});P.games=P.games.slice(0,GMAX)}
  if(!g.duo){const n=addReviewCards(g);if(n)extra=`${n} erreur${n>1?'s':''} ajoutée${n>1?'s':''} à tes révisions (onglet Entraînement).`}
  g.unl=unl;P.live=null;save();renderHeader();snd('end');vib([60,40,60]);
  feed('sys','Partie terminée',[resultText(g),unl?`Prochain défi : ${unl} !`:'Ton bilan est prêt : regarde la précision et les moments clés.',extra].filter(Boolean));

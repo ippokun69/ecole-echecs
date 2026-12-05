@@ -1,7 +1,8 @@
 // École d’échecs — accueil, progrès, réglages, présentation et navigation (démarrage de l’appli)
 /* ---------- progress ---------- */
 /* ---------- forces et faiblesses ---------- */
-function insights(){const gs=P.games.filter(g=>g.h&&g.h.length);if(!gs.length)return null;
+let INSF='all';
+function insights(){const gs=P.games.filter(g=>g.h&&g.h.length&&(INSF==='all'||(INSF==='imp')===!!g.imp));if(!gs.length)return null;
  const ph={o:[],m:[],e:[]},tags={hang:0,miss:0,mm:0,queen:0,king:0},col={w:[0,0],b:[0,0]},ops={};let moves=0,errs=0;
  for(const g of gs){const sf=g.sf||E.START;
   g.h.forEach(h=>{if(h.by!=='p'||!h.cls||h.cls==='force'||h.cls==='book')return;moves++;if(['err','gaf','mm'].includes(h.cls))errs++;
@@ -22,15 +23,17 @@ const PHI={o:['Ouverture','Revois les principes d’ouverture et apprends une ou
 function insightGo(v){const[k,x]=v.split(':');
  if(k==='hash')location.hash=x;else if(k==='rush')startRush();else if(k==='th')startQueue(pickPuzzles(x,10).map(pzLesson),'tac');
  else if(k==='les'){const i=ALL.findIndex(l=>l.id===x);if(i>=0)openLesson(i,'p')}}
-function insightsHTML(){const I=insights();
- if(!I)return'<div class="card ins"><h3>Tes forces et faiblesses</h3><p class="mut">Joue quelques parties contre les bots : le coach analysera ici tes points forts et ce qu’il faut travailler.</p></div>';
+function insightsHTML(){const I=insights(),nb=P.games.filter(g=>g.h&&g.h.length&&!g.imp).length,ni=P.games.filter(g=>g.h&&g.h.length&&g.imp).length;
+ const F=nb&&ni?`<div class="insf">${[['all','Toutes'],['bot','Contre les bots'],['imp','lichess / chess.com']].map(([k,l])=>`<button data-insf="${k}" aria-pressed="${INSF===k}">${l}</button>`).join('')}</div>`:'';
+ if(!I)return`<div class="card ins"><h3>Tes forces et faiblesses</h3>${F}<p class="mut">Joue quelques parties contre les bots, ou importe tes parties lichess et chess.com (Jouer → Mes parties) : le coach analysera ici tes points forts et ce qu’il faut travailler.</p></div>`;
+ const src=INSF==='all'&&ni?` dont ${Math.min(ni,I.n)} de lichess / chess.com`:'';
  const phs=['o','m','e'].filter(k=>I.ph[k]!=null&&I.cnt[k]>=3);
  const weak=phs.length?phs.reduce((a,b)=>I.ph[a]<=I.ph[b]?a:b):null,strong=phs.length>1?phs.reduce((a,b)=>I.ph[a]>=I.ph[b]?a:b):null;
  const tk=Object.keys(I.tags).filter(t=>I.tags[t]).sort((a,b)=>I.tags[b]-I.tags[a]);
  const prio=[];if(tk[0])prio.push(TAGI[tk[0]]);if(weak&&I.ph[weak]<80)prio.push(PHI[weak]);
  const pct=c=>c[1]?Math.round(c[0]/c[1]*100):null;
  const ops=Object.entries(I.ops).sort((a,b)=>b[1][1]-a[1][1]).slice(0,4);
- return`<div class="card ins"><h3>Tes forces et faiblesses</h3><p class="mut">D’après tes ${I.n} dernière${I.n>1?'s':''} partie${I.n>1?'s':''} (${I.moves} coups analysés).</p>
+ return`<div class="card ins"><h3>Tes forces et faiblesses</h3>${F}<p class="mut">D’après ${I.n>1?`tes ${I.n} dernières parties`:'ta dernière partie'}${src} (${I.moves} coup${I.moves>1?'s':''} analysé${I.moves>1?'s':''}).</p>
  ${prio.length?`<div class="prio"><b>À travailler en priorité</b>${prio.map(p=>`<div class="pr"><div><b>${p[0]}</b><small>${p[1]}</small></div><button class="pri" data-go="${p[3]}">${p[2]}</button></div>`).join('')}</div>`:'<p class="okline">Rien d’inquiétant pour l’instant : continue comme ça !</p>'}
  <p class="st">Précision par phase de jeu</p><div class="bars">${['o','m','e'].map(k=>{const v=I.ph[k];return`<div class="bar"><span>${PHI[k][0]}</span><div class="meter"><i style="width:${v||0}%;background:${v==null?'transparent':v>=80?'#96bc4b':v>=60?'#f7c045':'#e58f2a'}"></i></div><b>${v==null?'—':v+' %'}</b></div>`}).join('')}</div>
  ${strong&&strong!==weak?`<p class="mut" style="margin:6px 0 0">Ton point fort : <b class="ink">${PHI[strong][0].toLowerCase()}</b>.</p>`:''}
@@ -46,6 +49,7 @@ function renderProgress(){const gs=P.games,w=gs.filter(g=>g.res==='win').length,
  <div><h3>Précision par partie</h3>${last.length?`<div class="bars" style="margin-top:10px">${last.slice().reverse().map(g=>`<div class="bar"><span>${gName(g)}</span><div class="meter"><i style="width:${g.acc}%;background:${g.acc>=80?'#159a6a':g.acc>=60?'#d39d0c':'#e07018'}"></i></div><b>${g.acc} %</b></div>`).join('')}</div>`:'<p class="mut">Tes précisions apparaîtront ici.</p>'}
  <h3 style="margin-top:22px">Parcours et stratégies</h3><div class="bars" style="margin-top:10px">${CH.map((c,ci)=>{const ls=ALL.filter(x=>x.ci===ci),dn=ls.filter(x=>P.done[x.id]).length;return`<div class="bar"><span>${c.t}</span><div class="meter"><i style="width:${dn/ls.length*100}%"></i></div><b>${dn}/${ls.length}</b></div>`}).join('')}${SCH.map((c,ci)=>{const ls=SALL.filter(x=>x.ci===ci),dn=ls.filter(x=>P.done[x.id]).length;return`<div class="bar"><span>${c.t}</span><div class="meter"><i style="width:${dn/ls.length*100}%"></i></div><b>${dn}/${ls.length}</b></div>`}).join('')}</div>
  <div style="margin-top:22px">${saveBox()}</div><p style="margin-top:18px" class="row"><button id="toSet">Réglages</button><button id="reset">Effacer ma progression</button></p><p class="mut" style="font-size:13.5px">Ta progression est gardée dans ce navigateur, sur cet appareil.</p></div></div>`;
+ $$('#v-progres [data-insf]').forEach(b=>b.onclick=()=>{INSF=b.dataset.insf;const y=scrollY;renderProgress();scrollTo(0,y)});
  $$('#v-progres [data-g]').forEach(b=>b.onclick=()=>loadGame(P.games[+b.dataset.g]));
  $$('#v-progres [data-go]').forEach(b=>b.onclick=()=>insightGo(b.dataset.go));bindSave();
  $('#toSet').onclick=()=>location.hash='reglages';
