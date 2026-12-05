@@ -71,7 +71,7 @@ setInterval(()=>{if(!G||!G.clock||G.over||!G.clock.run)return;const col=G.clock.
  if(left<=0){clockSettle();G.clock[col]=0;finishGame(G.duo?(col==='w'?'b':'w'):(col===G.pc?'loss':'win'),'time')}},200);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveLive()});
 function prepAna(){const g=G,f=E.fen(g.s);g.hint=null;g.anaFen=f;g.anaRes=null;
- g.ana=call('analyze',f,3).then(a=>{if(G===g&&g.anaFen===f&&!g.over){g.anaRes=a;onAna(a)}return a})}
+ g.ana=engAna(f,'live').then(a=>{if(G===g&&g.anaFen===f&&!g.over){g.anaRes=a;onAna(a)}return a})}
 function onAna(a){const b=a[0],side=G.s.t,B=LEVELS[G.level-1].n;setEvalW(toW(b.score,side));
  const lh=G.hist[G.hist.length-1];if(lh&&lh.wev==null)lh.wev=toW(b.score,side);
  if(G.hist.length&&aidsOn()){if(b.score>=MATE-60)feed('coach','Occasion !',[`${G.duo?'Les '+sideName(side)+' ont':'Il y a'} un mat en ${Math.ceil((MATE-b.score)/2)} ! Regarde d’abord les échecs.`],'#96bc4b');
@@ -135,7 +135,7 @@ async function playerMove(m){if(!G||G.busy||G.over)return;const g=G;g.busy=true;
  if(g.clock){clockSettle();g.clock.run=g.s.t;g.clock.t0=Date.now()}
  renderGame();
  const a=await g.ana;if(G!==g||g.over)return;
- const e=a.find(x=>same(x.m,m))||a[a.length-1],b=Object.assign({},a[0],{_gap:a.length>1?a[0].score-a[1].score:0});
+ const e=await engPlayed(a,f0,m);if(G!==g||g.over)return;const b=Object.assign({},a[0],{_gap:a.length>1?a[0].score-a[1].score:0});
  const r=judge(s0,m,e,b,ms,g.hist[g.hist.length-1]);
  if(bookOK(g)){const bi=bookInfo(gameSans(g).concat(stripS(sn)));if(bi.inBook){r.cls='book';r.acc=100;r.tags=r.tags.filter(t=>!['hang','miss','mm'].includes(t));r.T=['Coup connu de la théorie.'].concat(r.T.filter(x=>/^(Roque|Bon développement|Tu occupes|Conseil|Évite)/.test(x)))}
   if(bi.name&&bi.name!==g.opening){g.opening=bi.name;g.openLes=bi.les;r.T.push(`Ouverture : ${bi.name}.`)}}
@@ -178,8 +178,8 @@ function finishGame(res,how){const g=G;clockStop();g.over=true;g.busy=false;g.th
  feed('sys','Partie terminée',[resultText(g),unl?`Prochain défi : ${unl} !`:'Ton bilan est prêt : regarde la précision et les moments clés.',extra].filter(Boolean));
  if(g.duo)g.botDone=true;showReport(g);renderGame();if(!g.duo)analyzeBot(g)}
 async function analyzeBot(g){for(const h of g.hist){if(h.by!=='b'||h.cls||!h.fenB)continue;
-  const a=await call('analyze',h.fenB,2);if(G!==g)return;if(!a||!a.length)continue;
-  const side=E.parse(h.fenB).t,e=a.find(x=>same(x.m,h.m))||a[a.length-1],r=grade(e,a[0],a.length);h.cls=r.cls;h.acc=r.acc;h.loss=r.loss;
+  const a=await engAna(h.fenB,'opp',h.m);if(G!==g)return;if(!a||!a.length)continue;
+  const side=E.parse(h.fenB).t,e=a.find(x=>same(x.m,h.m))||a[a.length-1],r=grade(e,a[0],E.legal(E.parse(h.fenB)).length);h.cls=r.cls;h.acc=r.acc;h.loss=r.loss;
   const hi=g.hist.indexOf(h);if(bookOK(g)&&bookInfo(g.hist.slice(0,hi+1).map(x=>stripS(x.san))).inBook){h.cls='book';h.acc=100;h.loss=0}if(h.wev==null)h.wev=toW(e.score,side)}
  g.botDone=true;const sg=P.games.find(x=>x.d===g.d);if(sg){sg.h=g.hist.map(packH);save()}
  if(G===g){showReport(g);renderGame()}}

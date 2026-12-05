@@ -9,8 +9,6 @@ const THFR={fork:'fourchette',pin:'clouage',skewer:'enfilade',mate:'mat',mateIn1
  bishopEndgame:'finale de fous',knightEndgame:'finale de cavaliers',castling:'roque',enPassant:'prise en passant',underPromotion:'sous-promotion',
  anastasiaMate:'mat d’Anastasia',arabianMate:'mat arabe',bodenMate:'mat de Boden',hookMate:'mat du crochet',dovetailMate:'mat de la queue d’aronde',doubleBishopMate:'mat des deux fous'};
 const lichessId=t=>{t=(t||'').trim();const m=t.match(/lichess\.org\/training\/(?:[a-zA-Z]+\/)*([a-zA-Z0-9]{5})(?![a-zA-Z0-9])/);if(m)return m[1];return/^[a-zA-Z0-9]{5}$/.test(t)?t:null};
-function uciMove(s,u){const f=E.sqIdx(u.slice(0,2)),t=E.sqIdx(u.slice(2,4)),pr=(u[4]||'').toLowerCase();
- return E.legal(s).find(x=>x.f===f&&x.t===t&&(x.pr||'').toLowerCase()===pr)}
 function playSans(s,moves,n){for(let i=0;i<moves.length&&i<n;i++){const ms=E.legal(s),m=ms.find(x=>stripS(E.san(s,x,ms))===stripS(moves[i]));if(!m)return null;s=E.make(s,m);s.lm=[m.f,m.t]}return s}
 function exoLesson(o){const s=E.parse(o.fen),n=Math.ceil(o.sol.length/2);
  const th=(o.themes||[]).map(t=>THFR[t]).filter(Boolean);

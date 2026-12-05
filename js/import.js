@@ -61,10 +61,10 @@ async function analyzeImport(gi){const sg=P.games.find(x=>x.gid===gi.id);if(sg&&
  Object.assign(g,{imp:{src:gi.src,opp:gi.pc==='w'?gi.b:gi.w,oe:gi.pc==='w'?gi.be:gi.we,mye:gi.pc==='w'?gi.we:gi.be},gid:gi.id,over:true,res,how,view:0,d:gi.d||Date.now(),analyzing:{i:0,n:hist.length}});
  g.s=E.parse(hist[hist.length-1].fen);$('#report').hidden=true;if(location.hash!=='#jouer')location.hash='jouer';renderGame();
  for(let i=0;i<hist.length;i++){const h=hist[i];if(G!==g)return;g.analyzing.i=i;bubble();
-  const s0=E.parse(h.fenB),ms=E.legal(s0),m=ms.find(x=>same(x,h.m));const a=await call('analyze',h.fenB,h.by==='p'?4:2);if(G!==g)return;
+  const s0=E.parse(h.fenB),ms=E.legal(s0),m=ms.find(x=>same(x,h.m));const a=await engAna(h.fenB,h.by==='p'?'player':'opp',h.m);if(G!==g)return;
   const e=a.find(x=>same(x.m,h.m))||a[a.length-1],b=Object.assign({},a[0],{_gap:a.length>1?a[0].score-a[1].score:0});
   if(h.by==='p'){const r=judge(s0,m,e,b,ms,g.hist[i-1]);Object.assign(h,{cls:r.cls,acc:r.acc,loss:r.loss,best:b.san,bm:{f:b.m.f,t:b.m.t},T:r.T,tags:r.tags,ar:r.ar})}
-  else{const r=grade(e,a[0],a.length);Object.assign(h,{cls:r.cls,acc:r.acc,loss:r.loss,T:[]})}
+  else{const r=grade(e,a[0],ms.length);Object.assign(h,{cls:r.cls,acc:r.acc,loss:r.loss,T:[]})}
   h.wev=toW(e.score,h.side);g.hist.push(h);g.view=g.hist.length;renderGame();
   if(bookOK(g)){const bi=bookInfo(gameSans(g));if(bi.inBook){h.cls='book';h.acc=100;h.loss=0;if(h.by==='p'){h.T=['Coup connu de la théorie.'];h.tags=(h.tags||[]).filter(t=>!['hang','miss','mm'].includes(t))}}if(bi.name&&bi.name!==g.opening){g.opening=bi.name;g.openLes=bi.les;if(h.T)h.T.push(`Ouverture : ${bi.name}.`)}}}
  g.analyzing=null;g.botDone=true;g.view=0;g.feed=g.hist.map(feedOf);

@@ -84,6 +84,7 @@ function renderSettings(){const S=P.set,on=k=>k==='snd'?!P.mute:!!S[k];
  ${sw('aidDuo','Aides en partie à deux','Conseillé : désactivé, pour que personne ne voie la note des coups pendant la partie.')}
  ${sw('thr','Montrer mes pièces menacées','Contour rouge autour de tes pièces en danger, quand les aides sont actives.')}
  ${sw('dots','Montrer les coups possibles','Des points sur les cases où la pièce choisie peut aller.')}</div>
+ <div class="card sgroup"><h3>Analyse</h3>${sw('sf','Analyse avec Stockfish','Le célèbre moteur d’échecs : notes des coups et bilans bien plus justes. Coupe-le seulement si ton téléphone rame.')}</div>
  <div class="card sgroup"><h3>Échiquier</h3><div class="themes">${Object.entries(THEMES).map(([k,t])=>`<button class="th${S.theme===k?' on':''}" data-t="${k}"><span class="mb" style="--a:${t[0]};--b:${t[1]}"></span>${t[2]}</button>`).join('')}</div>
  ${sw('fig','Pièces dessinées dans les coups','Affiche ♞︎f3 au lieu de Cf3.')}</div>
  <div class="card sgroup"><h3>Son et vibration</h3>${sw('snd','Son des coups','')}${sw('vib','Vibration','Quand tu fais une erreur ou que tu es en échec (Android).')}</div>
