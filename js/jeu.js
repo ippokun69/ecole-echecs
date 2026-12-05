@@ -81,7 +81,7 @@ function setEvalW(w){if(G)G.ev=w;drawEval(w)}
 const boardFlip=()=>G?(G.pc==='b')!==G.flip:selCol==='b';
 function drawEval(w){const p=w==null?50:wp(w),wb=!boardFlip();
  const f=$('#evf');f.style.height=p+'%';f.style.top=wb?'auto':'0';f.style.bottom=wb?'0':'auto';
- const a=w==null?0:Math.abs(w),txt=a>=MATE-200?'M'+Math.ceil((MATE-a)/2):(a/100).toFixed(1).replace('.',',');
+ const a=w==null?0:Math.abs(w),txt=a>=MATE-200?'M'+Math.ceil((MATE-a)/2):P.set.deb!==false?(a<80?'=':a<300?'+':'++'):(a/100).toFixed(1).replace('.',',');
  const t=$('#evt'),wa=p>=50;t.textContent=txt;t.className=wa?'wa':'ba';
  const atBottom=wa===wb;t.style.top=atBottom?'auto':'0';t.style.bottom=atBottom?'0':'auto'}
 function hangingOf(s,color){const opp=color==='w'?'b':'w',out=[];
@@ -104,6 +104,10 @@ function grade(e,b,n){const loss=Math.max(0,wp(b.score)-wp(e.score));let acc=Mat
  return{cls,acc,loss}}
 function judge(s0,m,e,b,ms,prev){const me=s0.t,opp=me==='w'?'b':'w',n=E.make(s0,m),p=low(m.p),mv=s0.f;
  let{cls,acc,loss}=grade(e,b,ms.length);
+ // filtre débutant : on ne signale que les fautes concrètes (pièce laissée en prise, prise ou échec manqué, mat raté)
+ if(P.set.deb!==false&&BAD.includes(cls)&&cls!=='mm'&&Math.abs(b.score)<MATE-200){const cpl=b.score-e.score,bn=E.make(s0,b.m);
+  const concrete=hangingOf(n,me).some(h=>h.v>=300)||(b.m.x&&E.VAL[low(b.m.x)]>=300)||E.inCheck(bn)||b.m.pr;
+  if(cpl<110||(!concrete&&cpl<300)){cls='bon';acc=Math.max(acc,82)}}
  if((cls==='best'||cls==='exc')&&ms.length>1&&!E.inCheck(s0)){const pv=E.VAL[p]||0,cv=m.x?E.VAL[low(m.x)]:0;
   if(p!=='k'&&p!=='p'&&pv>=300&&cv<pv-100&&hangingOf(n,me).some(h=>h.i===m.t)&&e.score>=-30&&e.score>=b.score-25)cls='bri';
   else if(cls==='best'&&b._gap>=200&&b.score>-300&&b.score<600&&!(prev&&prev.m&&prev.m.t===m.t&&/x/.test(prev.san)))cls='gen'}

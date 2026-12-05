@@ -22,7 +22,7 @@ try{const r=localStorage.getItem(KEY);if(r)P=Object.assign(P,JSON.parse(r))}catc
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
 
 /* ---------- réglages ---------- */
-P.set=Object.assign({theme:'vert',fig:true,vib:true,aidBot:true,aidDuo:false,thr:true,dots:true,sf:true},P.set||{});
+P.set=Object.assign({theme:'vert',fig:true,vib:true,aidBot:true,aidDuo:false,thr:true,dots:true,sf:true,deb:true},P.set||{});
 const THEMES={vert:['#ebecd0','#739552','Vert'],bois:['#f0d9b5','#b58863','Bois'],bleu:['#dee3e6','#8ca2ad','Bleu'],gris:['#dcdcdc','#8f8f8f','Gris']};
 function applyTheme(){const t=THEMES[P.set.theme]||THEMES.vert;document.documentElement.style.setProperty('--lt',t[0]);document.documentElement.style.setProperty('--dk',t[1])}
 applyTheme();
