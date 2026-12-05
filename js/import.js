@@ -41,12 +41,12 @@ function renderImport(){const S=P.set;$('#impzone').innerHTML=`<div class="imp">
  $('#iGo').onclick=()=>{const p=parsePGN($('#iPgn').value||'');if(p.moves.length<2){$('#iMsg').textContent='Je ne trouve pas de coups dans ce texte.';return}
   const me=[P.set.li,P.set.cc].filter(Boolean).map(x=>x.toLowerCase());const w=p.h.White||'Blancs',b=p.h.Black||'Noirs';
   const pc=me.includes(w.toLowerCase())?'w':me.includes(b.toLowerCase())?'b':impCol,R=p.h.Result;
-  analyzeImport({src:p.h.Site&&/chess\.com/i.test(p.h.Site)?'chess.com':p.h.Site&&/lichess/i.test(p.h.Site)?'lichess':'PGN',id:'pgn:'+Date.now(),d:Date.now(),w,b,we:+p.h.WhiteElo||'',be:+p.h.BlackElo||'',pc,
+  analyzeImport({src:p.h.Site&&/chess\.com/i.test(p.h.Site)?'chess.com':p.h.Site&&/lichess/i.test(p.h.Site)?'lichess':'PGN',id:'pgn:'+[...p.moves.join(' ')].reduce((h,c)=>(h*31+c.charCodeAt(0))|0,7).toString(36),d:Date.now(),w,b,we:+p.h.WhiteElo||'',be:+p.h.BlackElo||'',pc,
    res:R==='1-0'?(pc==='w'?'win':'loss'):R==='0-1'?(pc==='b'?'win':'loss'):'draw',moves:p.moves,fen:p.fen})}}
 function drawImpList(){const done=new Set(P.games.map(g=>g.gid).filter(Boolean));
  $('#iList').innerHTML=IMP.map((g,i)=>{const opp=g.pc==='w'?g.b:g.w,oe=g.pc==='w'?g.be:g.we;
   return`<button class="ig" data-ig="${i}"><span class="r ${g.res}">${g.res==='win'?'Victoire':g.res==='loss'?'Défaite':'Nulle'}</span><span class="ign"><b>${esc(opp)}${oe?` (${oe})`:''}</b><small>${g.src} · ${SPEED[g.speed]||g.speed||''} · ${g.pc==='w'?'blancs':'noirs'} · ${new Date(g.d).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})} · ${Math.ceil(g.moves.length/2)} coups</small></span>${done.has(g.id)?'<i class="ok">✓</i>':''}</button>`}).join('');
- $$('#iList [data-ig]').forEach(b=>b.onclick=()=>analyzeImport(IMP[+b.dataset.ig]))}
+ $$('#iList [data-ig]').forEach(b=>b.onclick=()=>{const gi=IMP[+b.dataset.ig],sg=P.games.find(x=>x.gid===gi.id);if(sg&&sg.h&&sg.h.length)loadGame(sg);else analyzeImport(gi)})}
 async function loadImports(){const li=$('#iLi').value.trim(),cc=$('#iCc').value.trim();P.set.li=li;P.set.cc=cc;save();
  if(!li&&!cc){$('#iMsg').textContent='Indique au moins un pseudo.';return}
  $('#iMsg').textContent='Chargement…';$('#iLoad').disabled=true;IMP=[];const err=[];
@@ -54,7 +54,7 @@ async function loadImports(){const li=$('#iLi').value.trim(),cc=$('#iCc').value.
  IMP.sort((a,b)=>b.d-a.d);$('#iLoad').disabled=false;
  $('#iMsg').textContent=(IMP.length?`${IMP.length} partie${IMP.length>1?'s':''} trouvée${IMP.length>1?'s':''}. Touche une partie pour l’analyser.`:'Aucune partie trouvée.')+(err.length?' '+err.join(' ')+' Tu peux aussi coller le PGN ci-dessous.':'');
  drawImpList()}
-async function analyzeImport(gi){const hist=buildHist(gi.moves,gi.fen,gi.pc);if(hist.length<2){$('#iMsg').textContent='Impossible de lire les coups de cette partie.';return}
+async function analyzeImport(gi){const sg=P.games.find(x=>x.gid===gi.id);if(sg&&sg.h&&sg.h.length){loadGame(sg);return}const hist=buildHist(gi.moves,gi.fen,gi.pc);if(hist.length<2){$('#iMsg').textContent='Impossible de lire les coups de cette partie.';return}
  const fin=E.parse(hist[hist.length-1].fen),st=E.status(hist[hist.length-1].fen);let res=gi.res,how='imp';
  if(st==='mate'){how='mate';res=fin.t===gi.pc?'loss':'win'}else if(st==='stalemate'){how='stalemate';res='draw'}
  const g=blankG({level:recoBot(),pc:gi.pc,startFen:gi.fen||E.START});G=g;
