@@ -235,6 +235,7 @@ input[type=file]{font-size:14px;color:var(--mut);max-width:100%}
 #promo,#dlg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:200;padding:16px}
 .pp{display:flex;gap:8px;background:var(--panel);padding:14px;border-radius:10px;flex-wrap:wrap;justify-content:center}
 .ppw{background:var(--panel);border-radius:10px;padding:14px 14px 4px;text-align:center}.ppt{margin:0;font-weight:800}
+.ppx{margin:4px 0 10px;width:100%}
 .pcb{width:72px;height:72px;padding:0;background:var(--lt);box-shadow:none}
 .pcb:hover{background:#fff}
 .pcb .pc{font-size:52px}

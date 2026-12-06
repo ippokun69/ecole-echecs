@@ -1,5 +1,5 @@
 // École d'échecs : fonctionne hors ligne
-const V='ecole-echecs-v17';
+const V='ecole-echecs-v18';
 const FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable.png','apple-touch-icon.png',
  'css/style.css','js/moteur.js','js/moteur-worker.js','js/data/exercices.js','js/data/ouvertures.js','js/data/lecons.js','js/data/strategies.js',
  'js/base.js','js/stockfish.js','js/sf/stockfish.js','js/sf/stockfish.wasm','js/lecons.js','js/jeu.js','js/import.js','js/entrainement.js','js/exos.js','js/accueil.js'];
