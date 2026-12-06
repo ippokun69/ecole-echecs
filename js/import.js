@@ -46,7 +46,7 @@ function renderImport(){const S=P.set;$('#impzone').innerHTML=`<div class="imp">
    res:R==='1-0'?(pc==='w'?'win':'loss'):R==='0-1'?(pc==='b'?'win':'loss'):'draw',moves:p.moves,fen:p.fen})}}
 function drawImpList(){const done=new Set(P.games.map(g=>g.gid).filter(Boolean));
  $('#iList').innerHTML=IMP.map((g,i)=>{const opp=g.pc==='w'?g.b:g.w,oe=g.pc==='w'?g.be:g.we;
-  return`<button class="ig" data-ig="${i}"><span class="r ${g.res}">${g.res==='win'?'Victoire':g.res==='loss'?'Défaite':'Nulle'}</span><span class="ign"><b>${esc(opp)}${oe?` (${oe})`:''}</b><small>${g.src} · ${SPEED[g.speed]||g.speed||''} · ${g.pc==='w'?'blancs':'noirs'} · ${new Date(g.d).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})} · ${Math.ceil(g.moves.length/2)} coups</small></span>${done.has(g.id)?'<i class="ok">✓</i>':''}</button>`}).join('');
+  return`<button class="ig" data-ig="${i}"><span class="r ${g.res}">${g.res==='win'?'Victoire':g.res==='loss'?'Défaite':'Nulle'}</span><span class="ign"><b>${esc(opp)}${oe?` (${esc(oe)})`:''}</b><small>${esc(g.src)} · ${esc(SPEED[g.speed]||g.speed||'')} · ${g.pc==='w'?'blancs':'noirs'} · ${new Date(g.d).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})} · ${Math.ceil(g.moves.length/2)} coups</small></span>${done.has(g.id)?'<i class="ok">✓</i>':''}</button>`}).join('');
  batchMsg();
  $$('#iList [data-ig]').forEach(b=>b.onclick=()=>{const gi=IMP[+b.dataset.ig],sg=P.games.find(x=>x.gid===gi.id);if(sg&&sg.h&&sg.h.length)loadGame(sg);else analyzeImport(gi)})}
 async function loadImports(){const li=$('#iLi').value.trim(),cc=$('#iCc').value.trim();P.set.li=li;P.set.cc=cc;save();

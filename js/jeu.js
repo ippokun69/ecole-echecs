@@ -157,7 +157,7 @@ function botCmt(n){const T=[],ar=[],bs=G.pc==='w'?'b':'w';
  return{T,ar}}
 async function botTurn(){const g=G;g.busy=true;g.thinking=true;renderGame();const f=E.fen(g.s),t0=Date.now();
  const r=await call('botMove',f,g.level);await sleep(Math.max(0,650-(Date.now()-t0)));if(G!==g||g.over)return;
- const s0=g.s,ms=E.legal(s0),m=ms.find(x=>same(x,r.m))||ms[0],sn=E.san(s0,m,ms);g.s=E.make(s0,m);sndFor(m,g.s);
+ const s0=g.s,ms=E.legal(s0),m=(r&&ms.find(x=>same(x,r.m)))||ms[0],sn=E.san(s0,m,ms);g.s=E.make(s0,m);sndFor(m,g.s);
  const bc=botCmt(g.s),T=bc.T;if(bookOK(g)){const bi=bookInfo(gameSans(g).concat(stripS(sn)));if(bi.name&&bi.name!==g.opening){g.opening=bi.name;g.openLes=bi.les;T.push(`Ouverture : ${bi.name}.`)}}if(E.inCheck(g.s))vib(40);g.hist.push({fenB:f,fen:E.fen(g.s),san:sn,by:'b',side:s0.t,m:{f:m.f,t:m.t,pr:m.pr},T,ar:bc.ar,wev:null});addRep(g);
  feed('bot',`${LEVELS[g.level-1].n} joue ${fr(sn)}${m.x?' et prend '+ton(m.x):''}`,T);
  g.thinking=false;g.busy=false;gpick.reset();clockSwitch();saveLive();renderGame();if(endCheck())return;prepAna()}
@@ -166,8 +166,8 @@ function endCheck(){let st=E.status(E.fen(G.s));if(!st&&G.reps[keyOf(E.fen(G.s))
  let res='draw';if(st==='mate'){const w=G.s.t==='w'?'b':'w';res=G.duo?w:(w===G.pc?'win':'loss')}finishGame(res,st);return true}
 const packH=h=>({fenB:h.fenB,fen:h.fen,san:h.san,by:h.by,side:h.side,m:h.m,cls:h.cls,acc:h.acc,loss:h.loss,best:h.best,bm:h.bm,T:h.T,tags:h.tags,ar:h.ar,wev:h.wev});
 function saveLive(){if(!G||G.over)return;clockSettle();
- P.live={level:G.level,pc:G.pc,duo:G.duo,practice:G.practice,startFen:G.startFen,hist:G.hist.map(packH),helps:G.helps,flip:G.flip,clock:G.clock?{w:G.clock.w,b:G.clock.b,init:G.clock.init}:null};save()}
-function restoreLive(L){G=blankG(L);G.s=E.parse(G.hist.length?G.hist[G.hist.length-1].fen:G.startFen);
+ P.live={level:G.level,pc:G.pc,duo:G.duo,practice:G.practice,startFen:G.startFen,hist:G.hist.map(packH),helps:G.helps,flip:G.flip,op:G.opening||'',ol:G.openLes||'',clock:G.clock?{w:G.clock.w,b:G.clock.b,init:G.clock.init}:null};save()}
+function restoreLive(L){G=blankG(L);if(L.op){G.opening=L.op;G.openLes=L.ol}G.s=E.parse(G.hist.length?G.hist[G.hist.length-1].fen:G.startFen);
  G.reps={};[G.startFen,...G.hist.map(h=>h.fen)].forEach(f=>{const k=keyOf(f);G.reps[k]=(G.reps[k]||0)+1});
  G.hist.forEach(h=>G.feed.push(feedOf(h)));const lh=G.hist[G.hist.length-1];if(lh&&lh.wev!=null)G.ev=lh.wev;
  feed('sys','Partie reprise',['On reprend là où tu t’étais arrêté.']);gpick.reset();renderGame();startTurn()}
@@ -218,7 +218,7 @@ function graphSVG(g){const pts=[50];let last=0;for(const h of g.hist){let v=hW(h
  const marks=g.hist.map((h,i)=>h.by==='p'&&['err','gaf','mm'].includes(h.cls)?`<circle cx="${X(i+1)}" cy="${Y(pts[i+1])}" r="2.2" fill="${CL[h.cls][1]}" stroke="#fff" stroke-width=".6" vector-effect="non-scaling-stroke"/>`:'').join('');
  return`<svg viewBox="0 0 100 100" preserveAspectRatio="none"><rect width="100" height="100" fill="#403d39"/><path d="${area}" fill="#fff"/><line x1="0" x2="100" y1="50" y2="50" stroke="#8c8a88" stroke-width=".6" stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/>${cur}${marks}</svg>`}
 function avHTML(col){if(G&&G.duo)return`<span class="av ${col==='w'?'wh':'bk'}">${col==='w'?'B':'N'}</span>`;const B=G&&G.imp?oppB(G):LEVELS[(G?G.level:selLvl)-1],pc=G?G.pc:(selCol==='b'?'b':'w');
- return col===pc?'<span class="av you">M</span>':`<span class="av" style="background:${B.c}">${B.n[0]}</span>`}
+ return col===pc?'<span class="av you">M</span>':`<span class="av" style="background:${B.c}">${esc(B.n[0]||'?')}</span>`}
 function nameOf(col){if(G&&G.duo)return cap(sideName(col));const pc=G?G.pc:(selCol==='b'?'b':'w');return col===pc?'Toi':G&&G.imp?oppB(G).n:LEVELS[(G?G.level:selLvl)-1].n}
 function replayFrom(g,i){const h=g.hist[i];if(!h||!h.fenB)return;newGame({level:g.level,col:g.pc,startFen:h.fenB,practice:true})}
 function showReport(g){const R=report(g),el=$('#report');el.hidden=false;
@@ -250,7 +250,7 @@ function bubble(){const b=$('#bub');if(!G){b.innerHTML='';return}
  const k=G.over?G.view:null;
  if(G.analyzing){b.innerHTML=`<p class="bt"><b>Analyse de ta partie…</b></p><p>Coup ${G.analyzing.i+1} / ${G.analyzing.n}. Le coach regarde chaque coup, ça prend quelques secondes.</p>`;return}
  if(G.over&&k>0){const h=G.hist[k-1],c=h.cls?CL[h.cls]:null;
-  b.innerHTML=`<p class="bt">${c?ICO(h.cls):''}<b>${plyNum(k-1)} ${esc(fr(h.san))}${c?' est '+CLX[h.cls]:''}</b></p>${(h.by==='p'?h.T||[]:[]).map(l=>`<p>${esc(l)}</p>`).join('')}${h.by==='b'?`<p class="botl">Coup de ${oppB(G).n}.${h.T&&h.T.length?' '+esc(h.T.join(' ')):''}</p>`:''}${h.by==='p'&&BAD.includes(h.cls)?`<p class="botl">La flèche verte montre le meilleur coup.</p>${G.duo||!h.fenB?'':`<p class="bubb"><button class="rpb" data-tm="${k-1}">Trouve mieux</button><button class="rpb alt" data-rp="${k-1}">Rejouer d’ici</button></p>`}`:''}`;return}
+  b.innerHTML=`<p class="bt">${c?ICO(h.cls):''}<b>${plyNum(k-1)} ${esc(fr(h.san))}${c?' est '+CLX[h.cls]:''}</b></p>${(h.by==='p'?h.T||[]:[]).map(l=>`<p>${esc(l)}</p>`).join('')}${h.by==='b'?`<p class="botl">Coup de ${esc(oppB(G).n)}.${h.T&&h.T.length?' '+esc(h.T.join(' ')):''}</p>`:''}${h.by==='p'&&BAD.includes(h.cls)?`<p class="botl">La flèche verte montre le meilleur coup.</p>${G.duo||!h.fenB?'':`<p class="bubb"><button class="rpb" data-tm="${k-1}">Trouve mieux</button><button class="rpb alt" data-rp="${k-1}">Rejouer d’ici</button></p>`}`:''}`;return}
  if(G.over){b.innerHTML=`<p class="bt"><b>${esc(G.duo?resultText(G):praise(report(G).acc,G.res))}</b></p><p>${G.duo?'':esc(resultText(G))+' '}Utilise les flèches ou touche un coup pour revoir la partie.</p>`;return}
  if(!aidsOn()){const lh=G.hist[G.hist.length-1];b.innerHTML=lh?`<p class="bt"><b>${plyNum(G.hist.length-1)} ${esc(fr(lh.san))}</b></p><p class="botl">Au tour des <b>${sideName(G.s.t)}</b>.${G.duo?'':G.s.t===G.pc?' À toi de jouer.':' '+LEVELS[G.level-1].n+' réfléchit…'}</p>`:'<p class="bt"><b>La partie commence.</b></p><p class="botl">Aides désactivées : le bilan complet t’attend à la fin.</p>';return}
  let i=G.feed.length-1;while(i>0&&G.feed[i].k==='bot')i--;const it=G.feed[i],bots=G.feed.slice(i+1);
@@ -263,7 +263,7 @@ function plHTML(col,s){const ci=capInfo(s),opp=col==='w'?'b':'w',caps=ci[opp],ad
  const isBot=G&&!G.duo&&col!==G.pc,elo=G&&G.duo?'':isBot||(!G&&col!==(selCol==='b'?'b':'w'))?(G&&G.imp?oppB(G).elo:LEVELS[(G?G.level:selLvl)-1].elo):(G&&G.imp&&G.imp.mye?G.imp.mye:P.rating);
  const th=isBot&&G.thinking?'<span class="think"><i></i><i></i><i></i></span>':'';
  const ck=G&&G.clock?`<span class="clk c${col}${G.clock.run===col&&!G.over?' on':''}${clockLeft(col)<20000?' low':''}" id="clk-${col}">${fmtT(clockLeft(col))}</span>`:'';
- return`${avHTML(col)}<div><div class="nm">${esc(nameOf(col))}${elo?` <span>(${elo})</span>`:''}</div><div class="caps">${caps.map(l=>`<span class="pc ${opp}">${GL[l]}︎</span>`).join('')}${adv>0?`<em>+${adv}</em>`:''}</div></div><span class="plr">${th}${ck}</span>`}
+ return`${avHTML(col)}<div><div class="nm">${esc(nameOf(col))}${elo?` <span>(${esc(elo)})</span>`:''}</div><div class="caps">${caps.map(l=>`<span class="pc ${opp}">${GL[l]}︎</span>`).join('')}${adv>0?`<em>+${adv}</em>`:''}</div></div><span class="plr">${th}${ck}</span>`}
 function renderGame(){const flip=boardFlip(),bot=flip?'b':'w',top=bot==='w'?'b':'w';$('#v-jouer').classList.toggle('setup',!G);
  if(!G){$('#plTop').classList.remove('face');const s=E.parse(E.START);gb.draw({s,flip});$('#plTop').innerHTML=plHTML(top,s);$('#plBot').innerHTML=plHTML(bot,s);drawEval(null);$('#ctlLive').hidden=true;$('#ctlRev').hidden=true;$('#setup').hidden=false;$('#game').hidden=true;return}
  $('#setup').hidden=true;$('#game').hidden=false;

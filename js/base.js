@@ -33,7 +33,7 @@ let W=null,seq=0;const pend=new Map();
 const runSync=(cmd,args)=>{try{return E[cmd](...args)}catch(e){return null}};
 function fallback(){W=null;for(const[id,p]of pend){pend.delete(id);setTimeout(()=>p.res(runSync(p.cmd,p.args)),0)}}
 try{W=new Worker('js/moteur-worker.js');
- W.onmessage=e=>{const p=pend.get(e.data.id);if(p){pend.delete(e.data.id);p.res(e.data.r)}};
+ W.onmessage=e=>{const p=pend.get(e.data.id);if(p){pend.delete(e.data.id);p.res(e.data.r!=null?e.data.r:runSync(p.cmd,p.args))}};
  W.onerror=fallback}catch(e){W=null}
 const call=(cmd,...args)=>new Promise(res=>{if(W){const id=++seq;pend.set(id,{res,cmd,args});W.postMessage({id,cmd,args})}else setTimeout(()=>res(runSync(cmd,args)),30)});
 if(W){let ok=false;call('status',E.START).then(()=>ok=true);setTimeout(()=>{if(!ok)fallback()},2500)}
@@ -79,11 +79,14 @@ function Picker(getS,can,onMove,redraw){let sel=-1;
   drop(f,t){const s=getS();if(!s||!can()||t<0||t===f){redraw();return}sel=f;this.click(t)},
   click(i){const s=getS();if(!s||!can())return;const ms=E.legal(s);
    if(sel>=0){const c=ms.filter(m=>m.f===sel&&m.t===i);
-    if(c.length){sel=-1;if(c.length>1){redraw();pickPromo(s.t).then(q=>{const m=c.find(x=>low(x.pr)===q);if(m)onMove(m)})}else onMove(c[0]);return}}
+    if(c.length){sel=-1;if(c.length>1){redraw();pickPromo(s.t).then(q=>{const m=q&&c.find(x=>low(x.pr)===q);if(m&&getS()===s&&can())onMove(m);else redraw()})}else onMove(c[0]);return}}
    const p=s.b[i];sel=(p&&E.colr(p)===s.t&&sel!==i&&ms.some(m=>m.f===i))?i:-1;redraw()}}}
 let promoRes=null;
 function pickPromo(t){return new Promise(res=>{promoRes=res;$('#promo .pp').innerHTML='qrbn'.split('').map(q=>`<button class="pcb" data-q="${q}" aria-label="${PN[q][0]}"><span class="pc ${t}">${GL[q]}︎</span></button>`).join('');$('#promo').hidden=false;$('#promo button').focus()})}
-$('#promo').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;$('#promo').hidden=true;const r=promoRes;promoRes=null;r&&r(b.dataset.q)});
+function promoDone(q){$('#promo').hidden=true;const r=promoRes;promoRes=null;r&&r(q)}
+// toucher à côté des pièces ou Échap : on annule la promotion et on garde la main
+$('#promo').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b)promoDone(b.dataset.q);else if(!e.target.closest('.ppw'))promoDone(null)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#promo').hidden)promoDone(null)});
 function confirmBox(txt){return new Promise(res=>{$('#dlgt').textContent=txt;$('#dlg').hidden=false;$('#dlgyes').focus();
  const done=v=>{$('#dlg').hidden=true;$('#dlgyes').onclick=$('#dlgno').onclick=null;res(v)};$('#dlgyes').onclick=()=>done(true);$('#dlgno').onclick=()=>done(false)})}
 
