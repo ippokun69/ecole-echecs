@@ -85,7 +85,7 @@ let promoRes=null;
 function pickPromo(t){return new Promise(res=>{promoRes=res;$('#promo .pp').innerHTML='qrbn'.split('').map(q=>`<button class="pcb" data-q="${q}" aria-label="${PN[q][0]}"><span class="pc ${t}">${GL[q]}︎</span></button>`).join('');$('#promo').hidden=false;$('#promo button').focus()})}
 function promoDone(q){$('#promo').hidden=true;const r=promoRes;promoRes=null;r&&r(q)}
 // toucher à côté des pièces ou Échap : on annule la promotion et on garde la main
-$('#promo').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b)promoDone(b.dataset.q);else if(!e.target.closest('.ppw'))promoDone(null)});
+$('#promo').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b)promoDone(b.dataset.q);else if(e.target.id==='promoNo'||!e.target.closest('.ppw'))promoDone(null)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#promo').hidden)promoDone(null)});
 function confirmBox(txt){return new Promise(res=>{$('#dlgt').textContent=txt;$('#dlg').hidden=false;$('#dlgyes').focus();
  const done=v=>{$('#dlg').hidden=true;$('#dlgyes').onclick=$('#dlgno').onclick=null;res(v)};$('#dlgyes').onclick=()=>done(true);$('#dlgno').onclick=()=>done(false)})}
