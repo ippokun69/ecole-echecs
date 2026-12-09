@@ -2,7 +2,17 @@
 const LIST=src=>src==='s'?SALL:src==='t'?TLIST:ALL;
 const openUpTo=()=>{let k=0;while(k<ALL.length&&P.done[ALL[k].id])k++;return k};
 
-const CHOPEN={};// chapitres ouverts ou fermés à la main
+const CHOPEN={};
+// couleurs inversées : une position vue des noirs devient la même vue des blancs, et inversement
+const flipFen=f=>{const a=f.split(' '),sw=x=>x.replace(/[a-z]/gi,c=>c===c.toUpperCase()?c.toLowerCase():c.toUpperCase());
+ return[sw(a[0].split('/').reverse().join('/')),a[1]==='b'?'w':'b',a[2]&&a[2]!=='-'?sw(a[2]):'-',a[3]&&a[3]!=='-'?a[3][0]+(9-a[3][1]):'-',a[4]||0,a[5]||1].join(' ')};
+const flipSq=q=>q[0]+(9-q[1]),flipSan=x=>x.replace(/[1-8]/g,d=>9-d),posKey=f=>f.split(' ').slice(0,2).join(' ');
+// un exercice qui n'est que la démonstration en couleurs inversées fait doublon : on le retire,
+// et les autres exercices de la leçon sont proposés au hasard avec les blancs ou avec les noirs
+ALL.forEach(l=>{if(!l.pos||!l.exs)return;const k=posKey(flipFen(l.fen)),j=l.exs.find(x=>x&&posKey(l.pos[x].f)===k);
+ if(j!=null){l.exs=l.exs.filter(x=>x!==j);l.mixCol=true}});
+function exPos(L,i){const pos=L.pos[L.exs[i]];if(!L.mixCol||!L.exs[i]||!(LS.flipEx||[])[i])return pos;
+ const ok=pos.ok||(L.type==='choice'?L.ok:null);return Object.assign({},pos,{f:flipFen(pos.f),stars:pos.stars&&pos.stars.map(flipSq),ok:ok&&ok.map(flipSan)})}// chapitres ouverts ou fermés à la main
 const LTABS=o=>`<nav class="tabs" aria-label="Apprendre"><a href="#parcours" class="${o==='p'?'on':''}">Parcours</a><a href="#strategies" class="${o==='s'?'on':''}">Stratégies</a></nav>`;
 function renderList(){const n=ALL.filter(l=>P.done[l.id]).length,up=openUpTo();
  $('#plist').innerHTML=LTABS('p')+`<div class="ptop"><div><h2>Ton parcours</h2><p class="mut" style="margin:0">Une leçon à la fois : chaque leçon réussie débloque la suivante.</p></div>
@@ -27,7 +37,7 @@ const lb=makeBoard($('#lboard'),i=>lpick.click(i),lpick);
 function fb(t,c){const f=$('#lfb');f.textContent=t;f.className='fb'+(c?' '+c:'')}
 function openLesson(k,src,skip){src=src||'p';const L=LIST(src)[k];const s=E.parse(L.fen||E.START);
  LS={k,src,L,s,side:L.side||s.t,moves:0,won:false,lock:false,stars:new Set((L.stars||[]).map(E.sqIdx)),last:null,arrows:[],hl:-1,hls:[],i:0,err:0,log:[],castled:false,stage:0,tried:false,failed:false,hinted:false,pawns0:s.b.filter(p=>p==='p').length};
- LS.P={f:L.fen||E.START,ok:L.ok,stars:L.stars,par:L.par};LS.exk=null;if(L.lastMv)LS.last=L.lastMv;stopAuto();
+ LS.P={f:L.fen||E.START,ok:L.ok,stars:L.stars,par:L.par};LS.flipEx=(L.exs||[]).map(()=>Math.random()<.5);LS.exk=null;if(L.lastMv)LS.last=L.lastMv;stopAuto();
  if(L.type==='win')LS.ana=call('analyze',L.fen,3);
  lpick.reset();$$('main>section').forEach(x=>x.hidden=x.id!=='lesson');
  $('#lhint').hidden=$('#lreset').hidden=src==='t'&&TMODE==='rush';
@@ -39,7 +49,7 @@ function openLesson(k,src,skip){src=src||'p';const L=LIST(src)[k];const s=E.pars
  if(src==='p'&&L.exs){loadEx(0);return}
  drawL();if(L.type==='line'&&LS.side==='b')lineBot()}
 function exGoal(L,P,base){let g=base?L.goal:(GOALV[L.id]||L.goal.replace(/les \d+ étoiles/,'toutes les étoiles'));if(E.parse(P.f).t==='b'&&!/noirs/.test(g))g+=' Tu joues les noirs.';return g}
-function loadEx(i){const L=LS.L,pos=L.pos[L.exs[i]],s=E.parse(pos.f);stopAuto();LS.exk=i;
+function loadEx(i){const L=LS.L,pos=exPos(L,i),s=E.parse(pos.f);stopAuto();LS.exk=i;
  const base=L.exs[i]===0;LS.P=Object.assign({},pos,base?{}:{yes:YESV[L.id],no:NOV[L.id]});
  Object.assign(LS,{s,side:s.t,moves:0,won:false,lock:false,stars:new Set((pos.stars||[]).map(E.sqIdx)),last:null,arrows:[],hl:-1,hls:[],stage:0,err:0,nextEx:false,failed:false,hinted:false,tried:false,demo:null,pawns0:s.b.filter(p=>p==='p').length});
  if(L.type==='win')LS.ana=call('analyze',pos.f,3);
