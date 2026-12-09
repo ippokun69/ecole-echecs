@@ -306,3 +306,17 @@ a.mini.lnk{display:inline-flex;align-items:center;justify-content:center;min-hei
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .chip{border-radius:99px;padding:4px 11px;font-size:13.5px;font-weight:700;color:#fff;background:var(--c,#4a4743);white-space:nowrap}
 .ins .st{font-weight:800;margin:16px 0 6px}
+
+/* ---------- ergonomie ---------- */
+details.chap>summary{list-style:none;cursor:pointer;justify-content:space-between;padding:6px 0;border-bottom:1px solid #3a3835}
+details.chap>summary::-webkit-details-marker{display:none}
+details.chap>summary h3{margin:0}
+details.chap>summary .mut::after{content:'›';display:inline-block;margin-left:10px;font-size:20px;line-height:1;transition:transform .15s;transform:rotate(90deg)}
+details.chap:not([open])>summary .mut::after{transform:none}
+details.chap:not([open])>summary{opacity:.75}
+#mseg{padding-top:14px}
+#mseg button{white-space:nowrap;padding:0 6px}
+.tcard>button{width:100%}
+button.danger{background:#5b2b27;box-shadow:0 4px 0 #3b1c19}
+button.danger:hover{background:#73332d}
+@media(max-width:600px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.kpi{padding:12px 10px}.kpi b{font-size:24px}.kpi small{font-size:12px;line-height:1.25;display:block}}

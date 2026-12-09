@@ -2,14 +2,16 @@
 const LIST=src=>src==='s'?SALL:src==='t'?TLIST:ALL;
 const openUpTo=()=>{let k=0;while(k<ALL.length&&P.done[ALL[k].id])k++;return k};
 
+const CHOPEN={};// chapitres ouverts ou fermés à la main
 const LTABS=o=>`<nav class="tabs" aria-label="Apprendre"><a href="#parcours" class="${o==='p'?'on':''}">Parcours</a><a href="#strategies" class="${o==='s'?'on':''}">Stratégies</a></nav>`;
 function renderList(){const n=ALL.filter(l=>P.done[l.id]).length,up=openUpTo();
  $('#plist').innerHTML=LTABS('p')+`<div class="ptop"><div><h2>Ton parcours</h2><p class="mut" style="margin:0">Une leçon à la fois : chaque leçon réussie débloque la suivante.</p></div>
  <div style="flex:0 1 320px"><div class="row" style="justify-content:space-between;font-weight:700"><span>${n} / ${ALL.length} leçons</span><span class="mut">${Math.round(n/ALL.length*100)} %</span></div><div class="meter"><i style="width:${n/ALL.length*100}%"></i></div></div></div>`+
  CH.map((c,ci)=>{const ls=ALL.filter(l=>l.ci===ci),d=ls.filter(l=>P.done[l.id]).length,first2=ci===CH.findIndex(x=>x.lvl===2);
-  return`${first2?`<div class="lvlh"><h2>Niveau 2 · Perfectionnement</h2><p class="mut">Tactiques avancées, mats classiques, finales et défense. ${ALL.findIndex(x=>x.ci===ci)>up?'Se débloque quand tu as fini le niveau 1.':'À toi de jouer !'}</p></div>`:''}<div class="chap"><div class="row"><h3>${ci+1}. ${c.t}</h3><span class="mut">${d}/${ls.length}</span></div><div class="lg">`+
+  return`${first2?`<div class="lvlh"><h2>Niveau 2 · Perfectionnement</h2><p class="mut">Tactiques avancées, mats classiques, finales et défense. ${ALL.findIndex(x=>x.ci===ci)>up?'Se débloque quand tu as fini le niveau 1.':'À toi de jouer !'}</p></div>`:''}<details class="chap" data-ci="${ci}"${(CHOPEN[ci]!=null?CHOPEN[ci]:ls.some(l=>ALL.indexOf(l)===up))?' open':''}><summary class="row"><h3>${ci+1}. ${c.t}</h3><span class="mut">${d===ls.length?'✓ ':ALL.indexOf(ls[0])>up?'Verrouillé · ':''}${d}/${ls.length}</span></summary><div class="lg">`+
   ls.map(l=>{const k=ALL.indexOf(l),done=P.done[l.id],lock=k>up;
-   return`<button class="les${done?' done':''}${k===up?' cur':''}" data-k="${k}"${lock?' disabled':''}>${l.t}<small>${done?'✓ Réussie':lock?'Verrouillée':'À faire'}</small></button>`}).join('')+'</div></div>'}).join('');}
+   return`<button class="les${done?' done':''}${k===up?' cur':''}" data-k="${k}"${lock?' disabled':''}>${l.t}<small>${done?'✓ Réussie':lock?'Verrouillée':'À faire'}</small></button>`}).join('')+'</div></details>'}).join('');
+ $$('#plist details.chap').forEach(x=>x.ontoggle=()=>{CHOPEN[x.dataset.ci]=x.open})}
 $('#plist').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b&&!b.disabled)openLesson(+b.dataset.k,'p')});
 function renderStrat(){const n=SALL.filter(l=>P.done[l.id]).length;
  $('#v-strat').innerHTML=LTABS('s')+`<div class="ptop"><div><h2>Stratégies</h2><p class="mut" style="margin:0">Trois façons d’apprendre à avoir un plan. Tout est ouvert : commence où tu veux.</p></div>
