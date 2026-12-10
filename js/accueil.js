@@ -87,7 +87,8 @@ function renderSettings(){const S=P.set,on=k=>k==='snd'?!P.mute:!!S[k];
  ${sw('aidBot','Aides contre les bots','Commentaires du coach, note de chaque coup, flèches, barre d’évaluation et bouton Indice.')}
  ${sw('aidDuo','Aides en partie à deux','Conseillé : désactivé, pour que personne ne voie la note des coups pendant la partie.')}
  ${sw('thr','Montrer mes pièces menacées','Contour rouge autour de tes pièces en danger, quand les aides sont actives.')}
- ${sw('dots','Montrer les coups possibles','Des points sur les cases où la pièce choisie peut aller.')}</div>
+ ${sw('dots','Montrer les coups possibles','Des points sur les cases où la pièce choisie peut aller.')}
+ ${sw('oppc','Commenter les coups de l’adversaire','Ce que fait son coup : prise, roque, fourchette, menace de mat… et son meilleur coup dans le bilan. Coupé : seulement les échecs et tes pièces menacées.')}</div>
  <div class="card sgroup"><h3>Analyse</h3>${sw('sf','Analyse avec Stockfish','Le célèbre moteur d’échecs : notes des coups et bilans bien plus justes. Coupe-le seulement si ton téléphone rame.')}
  ${sw('deb','Filtre débutant','Ne signale que les vraies fautes : pièce perdue, prise ou mat raté. Cache les petites nuances et la barre affiche = (égal), + (avantage) ou ++ (gagnant). À couper quand tu progresses.')}</div>
  <div class="card sgroup"><h3>Échiquier</h3><div class="themes">${Object.entries(THEMES).map(([k,t])=>`<button class="th${S.theme===k?' on':''}" data-t="${k}"><span class="mb" style="--a:${t[0]};--b:${t[1]}"></span>${t[2]}</button>`).join('')}</div>

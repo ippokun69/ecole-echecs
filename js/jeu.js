@@ -153,6 +153,8 @@ async function playerMove(m){if(!G||G.busy||G.over)return;const g=G;g.busy=true;
 // commentaire du coup adverse, vu par le joueur « me » : ce que fait le coup, ce qu'il attaque, ce qu'il menace
 function oppCmt(s0,m,me,threat){const n=E.make(s0,m),op=s0.t,T=[],ar=[],p=low(m.p),mv=s0.f,sa=(PN[p][1]?'sa ':'son ')+PN[p][0];
  if(E.status(E.fen(n))==='mate')return{T:['Échec et mat…'],ar};
+ if(P.set.oppc===false){if(E.inCheck(n)){T.push('Échec ! Tu dois protéger ton roi.');const k=n.b.indexOf(me==='w'?'K':'k'),a=E.attackersOf(n.b,k,op)[0];if(a!=null)ar.push([a,k,RED])}
+  const h=hangingOf(n,me).filter(x=>x.v>=300);if(h.length){T.push(`Attention : ${ton(h[0].p)} en ${SQ(h[0].i)} est menacé${fe(h[0].p)}.`);const a=minAtt(n,h[0].i,op);if(a>=0)ar.push([a,h[0].i,RED])}return{T,ar}}
  const chkd=E.inCheck(n),k=n.b.indexOf(me==='w'?'K':'k'),kat=chkd?E.attackersOf(n.b,k,op):[];
  // pièces à moi que la pièce jouée attaque maintenant
  const tg=[];for(let i=0;i<64;i++){const q=n.b[i];if(!q||E.colr(q)!==me||low(q)==='k'||low(q)==='p')continue;
@@ -267,7 +269,7 @@ function bubble(){const b=$('#bub');if(!G){b.innerHTML='';return}
  const k=G.over?G.view:null;
  if(G.analyzing){b.innerHTML=`<p class="bt"><b>Analyse de ta partie…</b></p><p>Coup ${G.analyzing.i+1} / ${G.analyzing.n}. Le coach regarde chaque coup, ça prend quelques secondes.</p>`;return}
  if(G.over&&k>0){const h=G.hist[k-1],c=h.cls?CL[h.cls]:null;
-  b.innerHTML=`<p class="bt">${c?ICO(h.cls):''}<b>${plyNum(k-1)} ${esc(fr(h.san))}${c?' est '+CLX[h.cls]:''}</b></p>${(h.by==='p'?h.T||[]:[]).map(l=>`<p>${esc(l)}</p>`).join('')}${h.by==='b'?`<p class="botl">Coup de ${esc(oppB(G).n)}.${h.T&&h.T.length?' '+esc(h.T.join(' ')):''}</p>${BAD.includes(h.cls)&&h.best?`<p class="botl">Il aurait dû jouer <b>${esc(fr(h.best))}</b> (flèche verte).</p>`:''}`:''}${h.by==='p'&&BAD.includes(h.cls)?`<p class="botl">La flèche verte montre le meilleur coup.</p>${G.duo||!h.fenB?'':`<p class="bubb"><button class="rpb" data-tm="${k-1}">Trouve mieux</button><button class="rpb alt" data-rp="${k-1}">Rejouer d’ici</button></p>`}`:''}`;return}
+  b.innerHTML=`<p class="bt">${c?ICO(h.cls):''}<b>${plyNum(k-1)} ${esc(fr(h.san))}${c?' est '+CLX[h.cls]:''}</b></p>${(h.by==='p'?h.T||[]:[]).map(l=>`<p>${esc(l)}</p>`).join('')}${h.by==='b'?`<p class="botl">Coup de ${esc(oppB(G).n)}.${h.T&&h.T.length?' '+esc(h.T.join(' ')):''}</p>${BAD.includes(h.cls)&&h.best&&P.set.oppc!==false?`<p class="botl">Il aurait dû jouer <b>${esc(fr(h.best))}</b> (flèche verte).</p>`:''}`:''}${h.by==='p'&&BAD.includes(h.cls)?`<p class="botl">La flèche verte montre le meilleur coup.</p>${G.duo||!h.fenB?'':`<p class="bubb"><button class="rpb" data-tm="${k-1}">Trouve mieux</button><button class="rpb alt" data-rp="${k-1}">Rejouer d’ici</button></p>`}`:''}`;return}
  if(G.over){b.innerHTML=`<p class="bt"><b>${esc(G.duo?resultText(G):praise(report(G).acc,G.res))}</b></p><p>${G.duo?'':esc(resultText(G))+' '}Utilise les flèches ou touche un coup pour revoir la partie.</p>`;return}
  if(!aidsOn()){const lh=G.hist[G.hist.length-1];b.innerHTML=lh?`<p class="bt"><b>${plyNum(G.hist.length-1)} ${esc(fr(lh.san))}</b></p><p class="botl">Au tour des <b>${sideName(G.s.t)}</b>.${G.duo?'':G.s.t===G.pc?' À toi de jouer.':' '+LEVELS[G.level-1].n+' réfléchit…'}</p>`:'<p class="bt"><b>La partie commence.</b></p><p class="botl">Aides désactivées : le bilan complet t’attend à la fin.</p>';return}
  let i=G.feed.length-1;while(i>0&&G.feed[i].k==='bot')i--;const it=G.feed[i],bots=G.feed.slice(i+1);
@@ -287,7 +289,7 @@ function renderGame(){const flip=boardFlip(),bot=flip?'b':'w',top=bot==='w'?'b':
  const rev=G.over,k=rev?G.view:G.hist.length,h=k>0?G.hist[k-1]:null;
  const s=rev?(k===0?E.parse(G.startFen||E.START):E.parse(h.fen)):G.s;
  const A=aidsOn(),arrows=[];let badge=null,hl=-1,thr=[];
- if(rev&&h&&BAD.includes(h.cls)&&h.bm)arrows.push([h.bm.f,h.bm.t,'#81b64c']);
+ if(rev&&h&&BAD.includes(h.cls)&&h.bm&&(h.by==='p'||P.set.oppc!==false))arrows.push([h.bm.f,h.bm.t,'#81b64c']);
  if(h&&h.ar&&(rev||A))h.ar.forEach(x=>{if(x[0]>=0)arrows.push(x)});
  if(h&&h.cls&&(rev||(A&&h.by==='p')))badge={sq:h.m.t,col:CL[h.cls][1],txt:CL[h.cls][2]};
  if(!rev&&G.hint){if(G.hint.lvl===1)hl=G.hint.m.f;else arrows.push([G.hint.m.f,G.hint.m.t,'#81b64c'])}
