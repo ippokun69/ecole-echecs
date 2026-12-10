@@ -69,7 +69,7 @@ async function analyzeCore(gi,ui){const hist=buildHist(gi.moves,gi.fen,gi.pc);if
   const s0=E.parse(h.fenB),ms=E.legal(s0),m=ms.find(x=>same(x,h.m));const a=await engAna(h.fenB,h.by==='p'?'player':'opp',h.m);if(gone())return null;
   const e=a.find(x=>same(x.m,h.m))||a[a.length-1],b=Object.assign({},a[0],{_gap:a.length>1?a[0].score-a[1].score:0});
   if(h.by==='p'){const r=judge(s0,m,e,b,ms,g.hist[i-1]);Object.assign(h,{cls:r.cls,acc:r.acc,loss:r.loss,best:b.san,bm:{f:b.m.f,t:b.m.t},T:r.T,tags:r.tags,ar:r.ar})}
-  else{const r=grade(e,a[0],ms.length);Object.assign(h,{cls:r.cls,acc:r.acc,loss:r.loss,T:[]})}
+  else{const r=grade(e,a[0],ms.length),oc=oppCmt(s0,m,gi.pc,true);Object.assign(h,{cls:r.cls,acc:r.acc,loss:r.loss,T:oc.T,ar:oc.ar,best:a[0].san,bm:{f:a[0].m.f,t:a[0].m.t}})}
   h.wev=toW(e.score,h.side);g.hist.push(h);if(ui){g.view=g.hist.length;renderGame()}
   if(bookOK(g)){const bi=bookInfo(gameSans(g));if(bi.inBook){h.cls='book';h.acc=100;h.loss=0;if(h.by==='p'){h.T=['Coup connu de la théorie.'];h.tags=(h.tags||[]).filter(t=>!['hang','miss','mm'].includes(t))}}if(bi.name&&bi.name!==g.opening){g.opening=bi.name;g.openLes=bi.les;if(h.T)h.T.push(`Ouverture : ${bi.name}.`)}}}
  g.analyzing=null;g.botDone=true;g.view=0;

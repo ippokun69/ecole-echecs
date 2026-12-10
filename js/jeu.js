@@ -150,16 +150,33 @@ async function playerMove(m){if(!G||G.busy||G.over)return;const g=G;g.busy=true;
  g.busy=false;saveLive();renderGame();if(endCheck())return;
  if(g.duo){startTurn();return}
  await sleep(250);if(G===g&&!g.over)botTurn()}
-function botCmt(n){const T=[],ar=[],bs=G.pc==='w'?'b':'w';
+// commentaire du coup adverse, vu par le joueur « me » : ce que fait le coup, ce qu'il attaque, ce qu'il menace
+function oppCmt(s0,m,me,threat){const n=E.make(s0,m),op=s0.t,T=[],ar=[],p=low(m.p),mv=s0.f,sa=(PN[p][1]?'sa ':'son ')+PN[p][0];
  if(E.status(E.fen(n))==='mate')return{T:['Échec et mat…'],ar};
- if(E.inCheck(n)){T.push('Échec ! Tu dois protéger ton roi.');const k=n.b.indexOf(G.pc==='w'?'K':'k'),a=E.attackersOf(n.b,k,bs)[0];if(a!=null)ar.push([a,k,RED])}
- const h=hangingOf(n,G.pc).filter(x=>x.v>=300);if(h.length){T.push(`Attention : ${ton(h[0].p)} en ${SQ(h[0].i)} est menacé${fe(h[0].p)}.`);const a=minAtt(n,h[0].i,bs);if(a>=0)ar.push([a,h[0].i,RED])}
- return{T,ar}}
+ const chkd=E.inCheck(n),k=n.b.indexOf(me==='w'?'K':'k'),kat=chkd?E.attackersOf(n.b,k,op):[];
+ // pièces à moi que la pièce jouée attaque maintenant
+ const tg=[];for(let i=0;i<64;i++){const q=n.b[i];if(!q||E.colr(q)!==me||low(q)==='k'||low(q)==='p')continue;
+  if(E.attackersOf(n.b,i,op).includes(m.t)&&(E.VAL[low(q)]>E.VAL[p]||!E.attackersOf(n.b,i,me).length))tg.push(i)}
+ if(m.fl==='c')T.push('Il roque : son roi se met à l’abri et sa tour entre en jeu.');
+ else if(m.pr)T.push(`Son pion arrive au bout et devient ${m.pr.toLowerCase()==='q'?'une dame':le(m.pr)} !`);
+ else if(m.x)T.push(`Il prend ${ton(m.x)} en ${SQ(m.t)}.${E.attackersOf(n.b,m.t,me).length&&!chkd?' Peux-tu reprendre ?':''}`);
+ else if(mv<=10&&(p==='n'||p==='b')&&(m.f>>3)===(op==='w'?7:0))T.push(`Il développe ${sa} vers le centre.`);
+ else if(mv<=6&&p==='p'&&[27,28,35,36].includes(m.t))T.push('Il avance un pion au centre.');
+ else if(mv<=8&&p==='q')T.push('Il sort sa dame très tôt : attaque-la en développant tes pièces, tu gagneras du temps.');
+ if(chkd&&tg.length){T.push(`Échec et fourchette : ${sa} attaque ton roi et ${ton(n.b[tg[0]])} en même temps !`);ar.push([m.t,k,RED],[m.t,tg[0],RED])}
+ else if(tg.length>=2){T.push(`Fourchette : ${sa} attaque ${ton(n.b[tg[0]])} et ${ton(n.b[tg[1]])} en même temps !`);ar.push([m.t,tg[0],RED],[m.t,tg[1],RED])}
+ else if(chkd){T.push(kat.length&&!kat.includes(m.t)?'Échec à la découverte ! En bougeant, il a ouvert la ligne vers ton roi.':'Échec ! Tu dois protéger ton roi.');if(kat.length)ar.push([kat[0],k,RED])}
+ if(!ar.length){const h=hangingOf(n,me).filter(x=>x.v>=300);if(h.length){T.push(`Attention : ${ton(h[0].p)} en ${SQ(h[0].i)} est menacé${fe(h[0].p)}.`);const a=minAtt(n,h[0].i,op);if(a>=0)ar.push([a,h[0].i,RED])}}
+ // menace de mat au coup suivant (on lui redonne le trait pour voir)
+ if(threat&&!chkd){const z=Object.assign({},n,{t:op,ep:-1}),zm=E.legal(z).find(x=>E.status(E.fen(E.make(z,x)))==='mate');
+  if(zm){T.push('Il menace de faire échec et mat au prochain coup ! Trouve comment l’en empêcher.');ar.push([zm.f,zm.t,RED])}}
+ if(!T.length)T.push('Pas de menace directe : regarde quand même ce que ce coup prépare.');
+ return{T:T.slice(0,3),ar}}
 async function botTurn(){const g=G;g.busy=true;g.thinking=true;renderGame();const f=E.fen(g.s),t0=Date.now();
  const r=await call('botMove',f,g.level);await sleep(Math.max(0,650-(Date.now()-t0)));if(G!==g||g.over)return;
  const s0=g.s,ms=E.legal(s0),m=(r&&ms.find(x=>same(x,r.m)))||ms[0],sn=E.san(s0,m,ms);g.s=E.make(s0,m);sndFor(m,g.s);
- const bc=botCmt(g.s),T=bc.T;if(bookOK(g)){const bi=bookInfo(gameSans(g).concat(stripS(sn)));if(bi.name&&bi.name!==g.opening){g.opening=bi.name;g.openLes=bi.les;T.push(`Ouverture : ${bi.name}.`)}}if(E.inCheck(g.s))vib(40);g.hist.push({fenB:f,fen:E.fen(g.s),san:sn,by:'b',side:s0.t,m:{f:m.f,t:m.t,pr:m.pr},T,ar:bc.ar,wev:null});addRep(g);
- feed('bot',`${LEVELS[g.level-1].n} joue ${fr(sn)}${m.x?' et prend '+ton(m.x):''}`,T);
+ const bc=oppCmt(s0,m,g.pc,aidsOn()),T=bc.T;if(bookOK(g)){const bi=bookInfo(gameSans(g).concat(stripS(sn)));if(bi.name&&bi.name!==g.opening){g.opening=bi.name;g.openLes=bi.les;T.push(`Ouverture : ${bi.name}.`)}}if(E.inCheck(g.s))vib(40);g.hist.push({fenB:f,fen:E.fen(g.s),san:sn,by:'b',side:s0.t,m:{f:m.f,t:m.t,pr:m.pr},T,ar:bc.ar,wev:null});addRep(g);
+ feed('bot',`${LEVELS[g.level-1].n} joue ${fr(sn)}`,T);
  g.thinking=false;g.busy=false;gpick.reset();clockSwitch();saveLive();renderGame();if(endCheck())return;prepAna()}
 function addRep(g){const k=keyOf(E.fen(g.s));g.reps[k]=(g.reps[k]||0)+1}
 function endCheck(){let st=E.status(E.fen(G.s));if(!st&&G.reps[keyOf(E.fen(G.s))]>=3)st='repetition';if(!st)return false;
@@ -183,7 +200,7 @@ function finishGame(res,how){const g=G;clockStop();g.over=true;g.busy=false;g.th
  if(g.duo)g.botDone=true;showReport(g);renderGame();if(!g.duo)analyzeBot(g)}
 async function analyzeBot(g){for(const h of g.hist){if(h.by!=='b'||h.cls||!h.fenB)continue;
   const a=await engAna(h.fenB,'opp',h.m);if(G!==g)return;if(!a||!a.length)continue;
-  const side=E.parse(h.fenB).t,e=a.find(x=>same(x.m,h.m))||a[a.length-1],r=grade(e,a[0],E.legal(E.parse(h.fenB)).length);h.cls=r.cls;h.acc=r.acc;h.loss=r.loss;
+  const side=E.parse(h.fenB).t,e=a.find(x=>same(x.m,h.m))||a[a.length-1],r=grade(e,a[0],E.legal(E.parse(h.fenB)).length);h.cls=r.cls;h.acc=r.acc;h.loss=r.loss;h.best=a[0].san;h.bm={f:a[0].m.f,t:a[0].m.t};
   const hi=g.hist.indexOf(h);if(bookOK(g)&&bookInfo(g.hist.slice(0,hi+1).map(x=>stripS(x.san))).inBook){h.cls='book';h.acc=100;h.loss=0}if(h.wev==null)h.wev=toW(e.score,side)}
  g.botDone=true;const sg=P.games.find(x=>x.d===g.d);if(sg){sg.h=g.hist.map(packH);save()}
  if(G===g){showReport(g);renderGame()}}
@@ -250,7 +267,7 @@ function bubble(){const b=$('#bub');if(!G){b.innerHTML='';return}
  const k=G.over?G.view:null;
  if(G.analyzing){b.innerHTML=`<p class="bt"><b>Analyse de ta partie…</b></p><p>Coup ${G.analyzing.i+1} / ${G.analyzing.n}. Le coach regarde chaque coup, ça prend quelques secondes.</p>`;return}
  if(G.over&&k>0){const h=G.hist[k-1],c=h.cls?CL[h.cls]:null;
-  b.innerHTML=`<p class="bt">${c?ICO(h.cls):''}<b>${plyNum(k-1)} ${esc(fr(h.san))}${c?' est '+CLX[h.cls]:''}</b></p>${(h.by==='p'?h.T||[]:[]).map(l=>`<p>${esc(l)}</p>`).join('')}${h.by==='b'?`<p class="botl">Coup de ${esc(oppB(G).n)}.${h.T&&h.T.length?' '+esc(h.T.join(' ')):''}</p>`:''}${h.by==='p'&&BAD.includes(h.cls)?`<p class="botl">La flèche verte montre le meilleur coup.</p>${G.duo||!h.fenB?'':`<p class="bubb"><button class="rpb" data-tm="${k-1}">Trouve mieux</button><button class="rpb alt" data-rp="${k-1}">Rejouer d’ici</button></p>`}`:''}`;return}
+  b.innerHTML=`<p class="bt">${c?ICO(h.cls):''}<b>${plyNum(k-1)} ${esc(fr(h.san))}${c?' est '+CLX[h.cls]:''}</b></p>${(h.by==='p'?h.T||[]:[]).map(l=>`<p>${esc(l)}</p>`).join('')}${h.by==='b'?`<p class="botl">Coup de ${esc(oppB(G).n)}.${h.T&&h.T.length?' '+esc(h.T.join(' ')):''}</p>${BAD.includes(h.cls)&&h.best?`<p class="botl">Il aurait dû jouer <b>${esc(fr(h.best))}</b> (flèche verte).</p>`:''}`:''}${h.by==='p'&&BAD.includes(h.cls)?`<p class="botl">La flèche verte montre le meilleur coup.</p>${G.duo||!h.fenB?'':`<p class="bubb"><button class="rpb" data-tm="${k-1}">Trouve mieux</button><button class="rpb alt" data-rp="${k-1}">Rejouer d’ici</button></p>`}`:''}`;return}
  if(G.over){b.innerHTML=`<p class="bt"><b>${esc(G.duo?resultText(G):praise(report(G).acc,G.res))}</b></p><p>${G.duo?'':esc(resultText(G))+' '}Utilise les flèches ou touche un coup pour revoir la partie.</p>`;return}
  if(!aidsOn()){const lh=G.hist[G.hist.length-1];b.innerHTML=lh?`<p class="bt"><b>${plyNum(G.hist.length-1)} ${esc(fr(lh.san))}</b></p><p class="botl">Au tour des <b>${sideName(G.s.t)}</b>.${G.duo?'':G.s.t===G.pc?' À toi de jouer.':' '+LEVELS[G.level-1].n+' réfléchit…'}</p>`:'<p class="bt"><b>La partie commence.</b></p><p class="botl">Aides désactivées : le bilan complet t’attend à la fin.</p>';return}
  let i=G.feed.length-1;while(i>0&&G.feed[i].k==='bot')i--;const it=G.feed[i],bots=G.feed.slice(i+1);
@@ -270,7 +287,7 @@ function renderGame(){const flip=boardFlip(),bot=flip?'b':'w',top=bot==='w'?'b':
  const rev=G.over,k=rev?G.view:G.hist.length,h=k>0?G.hist[k-1]:null;
  const s=rev?(k===0?E.parse(G.startFen||E.START):E.parse(h.fen)):G.s;
  const A=aidsOn(),arrows=[];let badge=null,hl=-1,thr=[];
- if(rev&&h&&h.by==='p'&&BAD.includes(h.cls)&&h.bm)arrows.push([h.bm.f,h.bm.t,'#81b64c']);
+ if(rev&&h&&BAD.includes(h.cls)&&h.bm)arrows.push([h.bm.f,h.bm.t,'#81b64c']);
  if(h&&h.ar&&(rev||A))h.ar.forEach(x=>{if(x[0]>=0)arrows.push(x)});
  if(h&&h.cls&&(rev||(A&&h.by==='p')))badge={sq:h.m.t,col:CL[h.cls][1],txt:CL[h.cls][2]};
  if(!rev&&G.hint){if(G.hint.lvl===1)hl=G.hint.m.f;else arrows.push([G.hint.m.f,G.hint.m.t,'#81b64c'])}
