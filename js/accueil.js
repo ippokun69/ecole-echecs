@@ -106,9 +106,9 @@ function showOnb(){onbI=0;$('#onb').hidden=false;drawOnb()}
 function drawOnb(){const s=ONB[onbI];$('#onbs').innerHTML=`<div class="onbi">${s[0]}︎</div><h2>${s[1]}</h2><p>${s[2]}</p>`;$('#onbd').innerHTML=ONB.map((x,i)=>`<i class="${i===onbI?'on':''}"></i>`).join('');$('#onbNext').textContent=onbI===ONB.length-1?'C’est parti !':'Suivant';$('#onbSkip').hidden=onbI===ONB.length-1}
 function endOnb(){$('#onb').hidden=true;if(!P.onb){P.onb=1;save()}}
 $('#onbNext').onclick=()=>{if(onbI<ONB.length-1){onbI++;drawOnb()}else endOnb()};$('#onbSkip').onclick=endOnb;
-const VID={accueil:'v-home',parcours:'v-parcours',strategies:'v-strat',entrainement:'v-train',jouer:'v-jouer',progres:'v-progres',reglages:'v-set'};
+const VID={accueil:'v-home',parcours:'v-parcours',strategies:'v-strat',entrainement:'v-train',jouer:'v-jouer',progres:'v-progres',reglages:'v-set',geo:'v-geo'};
 function route(){const V=Object.keys(VID),v=(location.hash||'#accueil').slice(1);const ok=V.includes(v)?v:'accueil';LS=null;$('#lesson').hidden=true;
- V.forEach(x=>$('#'+VID[x]).hidden=x!==ok);const grp={parcours:'apprendre',strategies:'apprendre'}[ok]||ok;$$('.rail a[data-v]').forEach(a=>a.dataset.v===grp?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));window.scrollTo(0,0);
- if(ok==='accueil')renderHome();if(ok==='reglages')renderSettings();if(ok==='parcours')renderList();if(ok==='strategies')renderStrat();if(ok==='entrainement')renderTrain();if(ok==='jouer'){if(G)renderGame();else if(P.live){try{restoreLive(P.live)}catch(e){P.live=null;save();showSetup()}}else showSetup()}if(ok==='progres')renderProgress()}
+ if(ok!=='geo'&&typeof GG!=='undefined'&&GG)GG.live=false;V.forEach(x=>$('#'+VID[x]).hidden=x!==ok);const grp={parcours:'apprendre',strategies:'apprendre'}[ok]||ok;$$('.rail a[data-v]').forEach(a=>a.dataset.v===grp?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));window.scrollTo(0,0);
+ if(ok==='accueil')renderHome();if(ok==='reglages')renderSettings();if(ok==='parcours')renderList();if(ok==='strategies')renderStrat();if(ok==='entrainement')renderTrain();if(ok==='jouer'){if(G)renderGame();else if(P.live){try{restoreLive(P.live)}catch(e){P.live=null;save();showSetup()}}else showSetup()}if(ok==='progres')renderProgress();if(ok==='geo')renderGeo()}
 window.addEventListener('hashchange',route);
 renderHeader();route();if(!P.onb)showOnb();
